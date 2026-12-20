@@ -20,6 +20,7 @@
     return {
       version: 1,
       theme: 'light',
+      themeExplicit: false,
       quiz: { answers: {}, session: null },
       cards: {},
       practice: {},
@@ -75,7 +76,11 @@
     var clean = emptyState();
     if (!isObject(raw)) return clean;
 
-    if (THEMES.indexOf(raw.theme) !== -1) clean.theme = raw.theme;
+    if (THEMES.indexOf(raw.theme) !== -1) {
+      var explicit = raw.themeExplicit === true;
+      clean.theme = raw.theme === 'system' && !explicit ? 'light' : raw.theme;
+      clean.themeExplicit = explicit;
+    }
 
     var quiz = isObject(raw.quiz) ? raw.quiz : {};
     if (isObject(quiz.answers)) {
@@ -195,6 +200,7 @@
   function setTheme(preference) {
     if (THEMES.indexOf(preference) === -1) return;
     state.theme = preference;
+    state.themeExplicit = true;
     persist();
   }
 
@@ -256,8 +262,10 @@
 
   function resetProgress() {
     var theme = state.theme;
+    var explicit = state.themeExplicit;
     state = emptyState();
     state.theme = theme;
+    state.themeExplicit = explicit;
     persist();
   }
 

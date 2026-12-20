@@ -545,7 +545,11 @@ button {
   border-radius: 999px;
   background: transparent;
   color: var(--on-surface-variant);
-  transition: background .18s var(--ease), color .18s var(--ease);
+  transition: background .18s var(--ease), color .18s var(--ease), transform .14s var(--ease), box-shadow .2s var(--ease);
+}
+
+.theme-btn:active {
+  transform: scale(.88);
 }
 
 .theme-btn:hover {
@@ -689,7 +693,30 @@ button {
 }
 
 .btn:active:not(:disabled) {
-  transform: scale(.975);
+  transform: scale(.96);
+}
+
+/* Рябь (state layer) при нажатии, как в Material 3 */
+.ripple-host {
+  position: relative;
+  overflow: hidden;
+}
+
+.ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: .16;
+  transform: scale(0);
+  pointer-events: none;
+  animation: ripple-out .48s ease-out forwards;
+}
+
+@keyframes ripple-out {
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
 }
 
 .btn:disabled,
@@ -3273,34 +3300,37 @@ button {
     z-index: 50;
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 2px;
-    padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
-    background: color-mix(in srgb, var(--surface) 80%, transparent);
-    -webkit-backdrop-filter: blur(20px) saturate(1.6);
-    backdrop-filter: blur(20px) saturate(1.6);
-    border-top: 1px solid color-mix(in srgb, var(--outline-var) 60%, transparent);
-    box-shadow: 0 -8px 28px rgba(16, 24, 40, .07);
+    gap: 8px;
+    padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+    background: color-mix(in srgb, var(--surface) 78%, transparent);
+    -webkit-backdrop-filter: blur(22px) saturate(1.7);
+    backdrop-filter: blur(22px) saturate(1.7);
+    border-top: 1px solid color-mix(in srgb, var(--outline-var) 55%, transparent);
+    box-shadow: 0 -10px 32px rgba(16, 24, 40, .09), inset 0 1px 0 rgba(255, 255, 255, .55);
   }
 
   .bottom-nav-item {
+    position: relative;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 3px;
-    min-height: 54px;
-    padding: 4px 2px;
-    border-radius: 16px;
+    gap: 4px;
+    min-height: 58px;
+    padding: 6px 2px;
+    border-radius: 20px;
     color: var(--on-surface-variant);
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 550;
+    letter-spacing: .01em;
     text-decoration: none;
     -webkit-tap-highlight-color: transparent;
-    transition: color .16s var(--ease);
+    transition: color .2s var(--ease), transform .18s var(--ease);
   }
 
   .bottom-nav-item:active {
-    background: color-mix(in srgb, var(--on-surface) 6%, transparent);
+    transform: scale(.93);
   }
 
   .bottom-nav-item.is-active {
@@ -3308,21 +3338,45 @@ button {
   }
 
   .bottom-nav-icon {
+    position: relative;
     display: grid;
     place-items: center;
-    width: 56px;
-    height: 30px;
+    width: 62px;
+    height: 32px;
     border-radius: 999px;
-    transition: background .2s var(--ease);
+    transition: transform .24s cubic-bezier(.34, 1.56, .64, 1);
   }
 
-  .bottom-nav-item.is-active .bottom-nav-icon {
+  .bottom-nav-icon::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 999px;
     background: var(--primary-container);
+    opacity: 0;
+    transform: scale(.55);
+    transition: transform .32s cubic-bezier(.34, 1.56, .64, 1), opacity .2s var(--ease);
+  }
+
+  .bottom-nav-item.is-active .bottom-nav-icon::before {
+    opacity: 1;
+    transform: scale(1);
+  }
+
+  .bottom-nav-item:active .bottom-nav-icon {
+    transform: scale(.88);
   }
 
   .bottom-nav-icon .icon {
-    width: 21px;
-    height: 21px;
+    position: relative;
+    z-index: 1;
+    width: 22px;
+    height: 22px;
+    transition: transform .2s var(--ease);
+  }
+
+  .bottom-nav-item.is-active .bottom-nav-icon .icon {
+    transform: translateY(-1px) scale(1.05);
   }
 
   .bottom-nav-label {
@@ -3330,6 +3384,12 @@ button {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    font-weight: 550;
+    transition: color .2s var(--ease);
+  }
+
+  .bottom-nav-item.is-active .bottom-nav-label {
+    font-weight: 700;
   }
 
   .toasts {

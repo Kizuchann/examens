@@ -344,6 +344,30 @@
     }
   }
 
+  var RIPPLE_SELECTOR = '.btn, .bottom-nav-item, .nav-item, .task-row, .exam-card, .chip-btn, .theme-btn, .icon-btn, .subject-card-link, .back-link, .pager-link';
+
+  function addRipple(host, event) {
+    if (!host || host.disabled || host.getAttribute('aria-disabled') === 'true') return;
+    if (ui.prefersReducedMotion()) return;
+    var rect = host.getBoundingClientRect();
+    var size = Math.max(rect.width, rect.height) * 2;
+    var ripple = document.createElement('span');
+    ripple.className = 'ripple';
+    ripple.style.width = size + 'px';
+    ripple.style.height = size + 'px';
+    ripple.style.left = (event.clientX - rect.left - size / 2) + 'px';
+    ripple.style.top = (event.clientY - rect.top - size / 2) + 'px';
+    host.classList.add('ripple-host');
+    host.appendChild(ripple);
+    window.setTimeout(function () { ripple.remove(); }, 520);
+  }
+
+  document.addEventListener('pointerdown', function (event) {
+    if (event.button > 0 || !event.target || !event.target.closest) return;
+    var host = event.target.closest(RIPPLE_SELECTOR);
+    if (host) addRipple(host, event);
+  });
+
   document.addEventListener('click', function (event) {
     if (!event.target || !event.target.closest) return;
     var choice = event.target.closest('[data-theme-choice]');
