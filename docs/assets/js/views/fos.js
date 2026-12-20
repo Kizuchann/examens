@@ -47,7 +47,7 @@
       pageHead(
         'МДК 03.02',
         'Тест',
-        '21 вопрос с выбором ответа. Все вопросы идут одним листом: выбери варианты и нажми «Проверить ответы» внизу.'
+        '21 вопрос с выбором ответа. Все вопросы идут одним листом: выбирай варианты, верно или нет — видно сразу.'
       ) +
       '<div class="tabs" role="tablist" aria-label="Тест A">' +
         '<button type="button" class="tab" role="tab" id="a-tab-quiz" data-action="a-tab" data-tab="quiz" aria-controls="a-panel" aria-selected="true" tabindex="0">' +
@@ -153,7 +153,7 @@
       panel.innerHTML =
         '<section class="card quiz-setup" aria-label="Запуск теста">' +
           '<h2>Выбери режим</h2>' +
-          '<p class="muted">Вопросы идут одним листом сверху вниз. Отмечай ответы, потом нажми «Проверить ответы» внизу.</p>' +
+          '<p class="muted">Вопросы идут одним листом сверху вниз. После выбора варианта сразу видно, верно ответил или нет.</p>' +
           history +
           '<fieldset class="mode-fieldset">' +
             '<legend class="visually-hidden">Режим теста</legend>' +
@@ -182,11 +182,13 @@
         '</section>';
     }
 
-    function questionCard(question, arrayIndex, pick, checked) {
+    function questionCard(question, arrayIndex, pick) {
+      var revealed = typeof pick === 'number';
+      var ok = revealed && pick === question.correctIndex;
       var optionsHtml = question.options.map(function (option, index) {
         var cls = 'quiz-option';
         var resultHtml = '';
-        if (checked) {
+        if (revealed) {
           cls += ' is-answered';
           if (index === question.correctIndex) {
             cls += ' is-correct';
@@ -197,12 +199,10 @@
           } else {
             cls += ' is-dimmed';
           }
-        } else if (index === pick) {
-          cls += ' is-selected';
         }
         return (
           '<button type="button" class="' + cls + '" data-action="quiz-pick" data-qid="' + question.id + '" data-index="' + index + '"' +
-            (checked ? ' disabled' : '') + ' aria-pressed="' + (index === pick ? 'true' : 'false') + '">' +
+            (revealed ? ' disabled' : '') + ' aria-pressed="' + (index === pick ? 'true' : 'false') + '">' +
             '<span class="option-letter" aria-hidden="true">' + option.letter + '</span>' +
             '<span class="option-text">' + option.html + '</span>' +
             resultHtml +
@@ -211,8 +211,7 @@
       }).join('');
 
       var feedbackHtml = '';
-      if (checked) {
-        var ok = pick === question.correctIndex;
+      if (revealed) {
         var correctLetter = question.options[question.correctIndex] ? question.options[question.correctIndex].letter : '';
         feedbackHtml =
           '<div class="feedback ' + (ok ? 'is-ok' : 'is-error') + '">' +
@@ -261,7 +260,7 @@
       });
 
       var cardsHtml = session.ids.map(function (id, index) {
-        return questionCard(byId[id], index + 1, session.picks[String(id)], checked);
+        return questionCard(byId[id], index + 1, session.picks[String(id)]);
       }).join('');
 
       var summaryHtml = '';
@@ -293,40 +292,23 @@
         '<div class="exam-actions">' +
           (checked
             ? '<button type="button" class="btn btn-filled" data-action="quiz-restart">' + icon('repeat') + '<span>Пройти ещё раз</span></button>'
-            : '<button type="button" class="btn btn-filled" data-action="quiz-check">' + icon('check') + '<span>Проверить ответы</span></button>') +
+            : '<p class="muted">Правильный ответ и разбор появляются сразу после выбора варианта.</p>') +
         '</div>';
 
       if (checked) {
         var result = panel.querySelector('#quiz-result');
-        if (result) result.focus && result.focus();
+        if (result && typeof result.focus === 'function') result.focus({ preventScroll: true });
       }
     }
 
-    function checkQuiz() {
-      var session = store.getState().quiz.session;
-      if (!session || session.checked) return;
-      var unanswered = session.ids.filter(function (id) {
-        return typeof session.picks[String(id)] !== 'number';
-      }).length;
-      if (unanswered) {
-        ui.toast('Осталось ответить на вопросов: ' + unanswered);
-        return;
-      }
-      session.checked = true;
-      session.ids.forEach(function (id) {
-        var question = byId[id];
-        var pick = session.picks[String(id)];
-        if (question && typeof pick === 'number') {
-          store.recordAnswer(id, pick, pick === question.correctIndex);
-        }
-      });
-      store.setQuizSession(session);
+    function rerenderQuizKeeping(anchorId) {
+      var anchor = anchorId ? panel.querySelector('[data-question-card="' + anchorId + '"]') : null;
+      var beforeTop = anchor ? anchor.getBoundingClientRect().top : 0;
+      var scrollY = window.scrollY;
       renderQuiz();
-      var result = panel.querySelector('#quiz-result');
-      if (result && typeof result.scrollIntoView === 'function') {
-        result.scrollIntoView({ behavior: ui.prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
-      }
-      ui.announce('Ответы проверены.');
+      var after = anchorId ? panel.querySelector('[data-question-card="' + anchorId + '"]') : null;
+      if (anchor && after) window.scrollTo(0, scrollY + (after.getBoundingClientRect().top - beforeTop));
+      else window.scrollTo(0, scrollY);
     }
 
     /* --- Список всех видимых вопросов --- */
@@ -405,31 +387,33 @@
         renderQuizSetup();
       } else if (action === 'quiz-pick') {
         var session = store.getState().quiz.session;
-        if (!session || session.checked) return;
+        if (!session) return;
         var qid = Number(button.getAttribute('data-qid'));
         var pick = Number(button.getAttribute('data-index'));
         var question = byId[qid];
         if (!question || pick < 0 || pick >= question.options.length) return;
         if (session.ids.indexOf(qid) === -1) return;
+        if (typeof session.picks[String(qid)] === 'number') return;
+        var isRight = pick === question.correctIndex;
         session.picks[String(qid)] = pick;
+        session.checked = session.ids.every(function (id) { return typeof session.picks[String(id)] === 'number'; });
+        store.recordAnswer(qid, pick, isRight);
         store.setQuizSession(session);
-        var card = button.closest('[data-question-card]');
-        if (card) {
-          card.querySelectorAll('[data-action="quiz-pick"]').forEach(function (node) {
-            var active = Number(node.getAttribute('data-index')) === pick;
-            node.classList.toggle('is-selected', active);
-            node.setAttribute('aria-pressed', active ? 'true' : 'false');
+        rerenderQuizKeeping(String(qid));
+        if (isRight) {
+          ui.announce('Верно');
+        } else {
+          var rightLetter = question.options[question.correctIndex] ? question.options[question.correctIndex].letter : '—';
+          ui.announce('Неверно. Правильный ответ: ' + rightLetter);
+        }
+        if (session.checked) {
+          var correctCount = 0;
+          session.ids.forEach(function (id) {
+            var entry = byId[id];
+            if (entry && session.picks[String(id)] === entry.correctIndex) correctCount += 1;
           });
+          ui.toast('Тест пройден: верно ' + correctCount + ' из ' + session.ids.length);
         }
-        var statusNode = panel.querySelector('[data-quiz-status]');
-        if (statusNode) {
-          var answered = session.ids.filter(function (id) {
-            return typeof session.picks[String(id)] === 'number';
-          }).length;
-          statusNode.textContent = 'Отвечено ' + answered + ' из ' + session.ids.length;
-        }
-      } else if (action === 'quiz-check') {
-        checkQuiz();
       } else if (action === 'quiz-restart') {
         var current = store.getState().quiz.session;
         startQuiz(current ? current.mode : 'all');

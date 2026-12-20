@@ -79,7 +79,7 @@
     var tocHtml = items.map(function (section) {
       var active = section.num === targetNum;
       return (
-        '<a class="toc-link' + (active ? ' is-active' : '') + '" href="#/theory/' + subjectKey + '/' + section.num + '"' +
+        '<a class="toc-link' + (active ? ' is-active' : '') + '" href="#/theory/' + subjectKey + '/' + section.num + '" data-toc-num="' + section.num + '"' +
           (active ? ' aria-current="location"' : '') + '>' +
           '<span class="toc-num">' + section.num + '</span>' +
           '<span class="toc-text">' + esc(displayTitle(section)) + '</span>' +
@@ -159,6 +159,63 @@
         });
       }
     }
+
+    /* Подсветка пункта содержания при прокрутке */
+    var tocLinks = Array.prototype.slice.call(page.querySelectorAll('[data-toc-num]'));
+    var sectionEls = Array.prototype.slice.call(page.querySelectorAll('.theory-section'));
+    var spyTick = null;
+
+    function syncTocActive(num) {
+      tocLinks.forEach(function (link) {
+        var isActive = Number(link.getAttribute('data-toc-num')) === num;
+        link.classList.toggle('is-active', isActive);
+        if (isActive) {
+          link.setAttribute('aria-current', 'location');
+          if (window.matchMedia && window.matchMedia('(min-width: 901px)').matches) {
+            var nav = link.parentNode;
+            if (nav && nav.scrollHeight > nav.clientHeight) {
+              var linkTop = link.offsetTop - nav.offsetTop;
+              if (linkTop < nav.scrollTop || linkTop + link.offsetHeight > nav.scrollTop + nav.clientHeight) {
+                nav.scrollTop = linkTop - nav.clientHeight / 3;
+              }
+            }
+          }
+        } else {
+          link.removeAttribute('aria-current');
+        }
+      });
+    }
+
+    function onSpyScroll() {
+      if (spyTick) return;
+      spyTick = window.requestAnimationFrame(function () {
+        spyTick = null;
+        if (!sectionEls.length) return;
+        var line = 130;
+        var current = Number(sectionEls[0].getAttribute('data-num'));
+        sectionEls.forEach(function (section) {
+          if (section.getBoundingClientRect().top - line <= 0) {
+            current = Number(section.getAttribute('data-num'));
+          }
+        });
+        var doc = document.documentElement;
+        if (window.innerHeight + window.scrollY >= doc.scrollHeight - 8) {
+          current = Number(sectionEls[sectionEls.length - 1].getAttribute('data-num'));
+        }
+        syncTocActive(current);
+      });
+    }
+
+    window.addEventListener('scroll', onSpyScroll, { passive: true });
+    window.addEventListener('resize', onSpyScroll);
+    onSpyScroll();
+
+    return function () {
+      window.removeEventListener('scroll', onSpyScroll);
+      window.removeEventListener('resize', onSpyScroll);
+      if (spyTick) window.cancelAnimationFrame(spyTick);
+      spyTick = null;
+    };
   }
 
   App.views.theory = {
@@ -176,7 +233,7 @@
         renderChooser(page, data, summary);
         return;
       }
-      renderSubject(page, data[subjectKey], subjectKey, subject, parts[1] || '', summary);
+      return renderSubject(page, data[subjectKey], subjectKey, subject, parts[1] || '', summary);
     }
   };
 })();

@@ -3545,8 +3545,9 @@ body.drawer-open {
   .toc {
     position: static;
     flex-direction: row;
+    flex-wrap: wrap;
     max-height: none;
-    overflow-x: auto;
+    overflow-x: visible;
     padding: 6px;
     scrollbar-width: none;
   }
@@ -3556,9 +3557,13 @@ body.drawer-open {
   }
 
   .toc-link {
-    flex: none;
-    white-space: nowrap;
+    flex: 0 1 auto;
+    max-width: 100%;
     align-items: center;
+  }
+
+  .toc-text {
+    white-space: normal;
   }
 }
 
@@ -3605,13 +3610,23 @@ body.drawer-open {
   }
 
   .quiz-top {
-    flex-direction: column-reverse;
+    flex-direction: column;
     align-items: stretch;
-    gap: 8px;
+    gap: 10px;
   }
 
   .quiz-top .btn {
     align-self: flex-start;
+  }
+
+  .quiz-progress-meta {
+    flex-direction: column;
+    gap: 2px;
+    font-weight: 550;
+  }
+
+  .quiz-progress-meta .muted {
+    font-weight: 500;
   }
 
   .q-title {

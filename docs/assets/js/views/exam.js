@@ -3,6 +3,7 @@
 
   var App = window.ExamApp = window.ExamApp || {};
   var ui = App.ui;
+  var store = App.store;
   var esc = ui.esc;
   var icon = ui.icon;
 
@@ -61,7 +62,7 @@
   function newSession(ticket) {
     return {
       ticket: ticket,
-      answers: ticket.items.map(function () { return { picked: null, text: '', ok: null }; }),
+      answers: ticket.items.map(function () { return { picked: null, text: '', ok: null, shown: false }; }),
       checked: false
     };
   }
@@ -153,8 +154,8 @@
             '<h2 id="exam-how">Как проходит билет</h2>' +
             '<ul class="plain-list">' +
               '<li>Листай вниз и отвечай на всё подряд: тест отмечай вариантом, письменные задания пиши в поле или на бумаге.</li>' +
-              '<li>Когда ответишь на всё, нажми «Проверить ответы» внизу. До этого правильные ответы не показываются.</li>' +
-              '<li>После проверки тест оценивается сам, а письменные ответы ты сравниваешь с ответом под заданием и отмечаешь сам.</li>' +
+              '<li>Тест проверяется сразу после выбора варианта: под вопросом видно, верно или нет, и какой ответ правильный.</li>' +
+              '<li>Письменный ответ открывается кнопкой «Показать ответ» под заданием. Сравни свой ответ с ответом и отметь сам, засчитать или нет.</li>' +
               '<li>В билете: ' + esc(subject.hint) + '.</li>' +
             '</ul>' +
           '</section>' +
@@ -195,13 +196,15 @@
         };
       }
 
-      function renderTestCard(item, index, arrayIndex, answer, map, checked) {
+      function renderTestCard(item, index, arrayIndex, answer, map) {
         var question = map.tests[item.id];
         if (!question) return '';
+        var revealed = typeof answer.picked === 'number';
+        var ok = revealed && answer.picked === question.correctIndex;
         var optionsHtml = question.options.map(function (option, optionIndex) {
           var cls = 'quiz-option';
           var resultHtml = '';
-          if (checked) {
+          if (revealed) {
             cls += ' is-answered';
             if (optionIndex === question.correctIndex) {
               cls += ' is-correct';
@@ -212,12 +215,10 @@
             } else {
               cls += ' is-dimmed';
             }
-          } else if (optionIndex === answer.picked) {
-            cls += ' is-selected';
           }
           return (
             '<button type="button" class="' + cls + '" data-action="exam-pick" data-item="' + index + '" data-option="' + optionIndex + '"' +
-              (checked ? ' disabled' : '') + ' aria-pressed="' + (optionIndex === answer.picked ? 'true' : 'false') + '">' +
+              (revealed ? ' disabled' : '') + ' aria-pressed="' + (optionIndex === answer.picked ? 'true' : 'false') + '">' +
               '<span class="option-letter" aria-hidden="true">' + option.letter + '</span>' +
               '<span class="option-text">' + option.html + '</span>' +
               resultHtml +
@@ -226,14 +227,13 @@
         }).join('');
 
         var feedbackHtml = '';
-        if (checked) {
-          var ok = answer.picked === question.correctIndex;
+        if (revealed) {
           var correctLetter = question.options[question.correctIndex] ? question.options[question.correctIndex].letter : '';
           feedbackHtml =
             '<div class="feedback ' + (ok ? 'is-ok' : 'is-error') + '">' +
               '<div class="feedback-head">' +
                 icon(ok ? 'checkCircle' : 'closeCircle') +
-                '<strong>' + (ok ? 'Верно' : (answer.picked === null ? 'Нет ответа' : 'Неверно')) + '</strong>' +
+                '<strong>' + (ok ? 'Верно' : 'Неверно') + '</strong>' +
                 (ok ? '' : '<span class="feedback-correct">Правильный ответ: ' + esc(correctLetter) + '</span>') +
               '</div>' +
               (question.explanationHtml ? '<div class="prose prose-compact">' + question.explanationHtml + '</div>' : '') +
@@ -254,10 +254,11 @@
         );
       }
 
-      function renderWrittenCard(item, index, arrayIndex, answer, map, checked) {
+      function renderWrittenCard(item, index, arrayIndex, answer, map) {
         var ref = renderReferenceText(item, map);
+        var shown = answer.shown === true;
         var referenceBlock = '';
-        if (checked) {
+        if (shown) {
           var selfButtons =
             '<div class="self-check">' +
               '<p class="self-check-question">Засчитать твой ответ?</p>' +
@@ -285,8 +286,13 @@
             '<h2 class="exam-task-title">' + ref.titleHtml + '</h2>' +
             ref.promptHtml +
             '<label class="visually-hidden" for="exam-answer-' + index + '">Твой ответ</label>' +
-            '<textarea class="answer-input" id="exam-answer-' + index + '" data-item="' + index + '" rows="5" placeholder="Напиши ответ своими словами…"' + (checked ? ' readonly' : '') + '>' + esc(answer.text) + '</textarea>' +
-            referenceBlock +
+            '<textarea class="answer-input" id="exam-answer-' + index + '" data-item="' + index + '" rows="5" placeholder="Напиши ответ своими словами…"' + (shown ? ' readonly' : '') + '>' + esc(answer.text) + '</textarea>' +
+            '<div class="exam-actions">' +
+              '<button type="button" class="btn btn-outlined btn-sm" data-action="exam-show" data-item="' + index + '" aria-expanded="' + (shown ? 'true' : 'false') + '" aria-controls="exam-ref-' + index + '">' +
+                icon('eye') + '<span>' + (shown ? 'Скрыть ответ' : 'Показать ответ') + '</span>' +
+              '</button>' +
+            '</div>' +
+            '<div id="exam-ref-' + index + '">' + referenceBlock + '</div>' +
           '</section>'
         );
       }
@@ -315,16 +321,11 @@
           parts.push('Письменные: засчитано <strong>' + writtenOk + '</strong> из ' + writtenTotal);
         }
         return (
-          '<section class="card quiz-results" id="exam-result" tabindex="-1" aria-label="Результат билета">' +
-            '<p class="eyebrow">' + esc(subject.label) + ' · билет № ' + session.ticket.id + ' · результат</p>' +
-            '<h2>Проверка ответов</h2>' +
+          '<section class="card quiz-results" aria-label="Итог по билету">' +
+            '<p class="eyebrow">' + esc(subject.label) + ' · билет № ' + session.ticket.id + '</p>' +
+            '<h2>Итог по билету</h2>' +
             '<p class="result-score">' + parts.join(' · ') + '</p>' +
-            '<p class="muted">' + (writtenTotal ? 'Письменные задания оцениваешь ты сам: сравни свой ответ с ответом под заданием и нажми «Ответил верно» или «Не засчитать».' : 'Тест проверен автоматически. Посмотри разбор ошибок под вопросами.') + '</p>' +
-            '<div class="result-actions">' +
-              '<button type="button" class="btn btn-filled" data-action="exam-reset">' + icon('repeat') + '<span>Пройти билет ещё раз</span></button>' +
-              '<a class="btn btn-tonal" href="#/exam/' + subjectKey + '">' + icon('ticket') + '<span>Другой билет</span></a>' +
-              '<a class="btn btn-outlined" href="#/exam">Все предметы</a>' +
-            '</div>' +
+            '<p class="muted">' + (writtenTotal ? 'Тест проверяется сразу после выбора варианта. Письменные задания оцениваешь ты сам: сравни свой ответ с ответом под заданием и нажми «Ответил верно» или «Не засчитать».' : 'Тест проверяется сразу после выбора варианта, разбор виден под вопросом.') + '</p>' +
           '</section>'
         );
       }
@@ -332,7 +333,6 @@
       function renderSheet() {
         var map = dataCache[subjectKey];
         var ticket = session.ticket;
-        var checked = session.checked;
         var groups = groupsFor(subjectKey, ticket);
         var number = 0;
         var groupsHtml = groups.map(function (group) {
@@ -340,8 +340,8 @@
             number += 1;
             var item = ticket.items[index];
             var answer = session.answers[index];
-            if (item.type === 'test') return renderTestCard(item, index, number, answer, map, checked);
-            return renderWrittenCard(item, index, number, answer, map, checked);
+            if (item.type === 'test') return renderTestCard(item, index, number, answer, map);
+            return renderWrittenCard(item, index, number, answer, map);
           }).join('');
           return (
             '<section class="exam-part" aria-label="' + esc(group.title) + '">' +
@@ -358,13 +358,13 @@
             '<h1>Билет № ' + ticket.id + '</h1>' +
             '<p class="lede">' + ticket.items.length + ' ' + ui.plural(ticket.items.length, 'задание', 'задания', 'заданий') + ': ' + esc(subject.hint) + '. Всё идёт одним листом сверху вниз, без кнопок «Далее».</p>' +
           '</header>' +
-          '<p class="card-note">Сначала ответь на всё: на бумаге или в поле ниже. Потом нажми «Проверить ответы».</p>' +
-          (checked ? renderResult(session) : '') +
+          '<p class="card-note">Отвечай сверху вниз. У теста ответ проверяется сразу после выбора варианта. Ответ на письменное задание открывается кнопкой «Показать ответ».</p>' +
           groupsHtml +
+          renderResult(session) +
           '<div class="exam-actions">' +
-            (checked
-              ? '<button type="button" class="btn btn-filled" data-action="exam-reset">' + icon('repeat') + '<span>Пройти билет ещё раз</span></button>'
-              : '<button type="button" class="btn btn-filled" data-action="exam-check">' + icon('check') + '<span>Проверить ответы</span></button>') +
+            '<button type="button" class="btn btn-filled" data-action="exam-reset">' + icon('repeat') + '<span>Пройти билет ещё раз</span></button>' +
+            '<a class="btn btn-tonal" href="#/exam/' + subjectKey + '">' + icon('ticket') + '<span>Другой билет</span></a>' +
+            '<a class="btn btn-outlined" href="#/exam">Все предметы</a>' +
           '</div>';
       }
 
@@ -395,41 +395,45 @@
       var session = null;
       var ticket = null;
 
+      function rerenderKeeping(anchorId) {
+        var anchor = anchorId ? page.querySelector('#' + anchorId) : null;
+        var beforeTop = anchor ? anchor.getBoundingClientRect().top : 0;
+        var scrollY = window.scrollY;
+        renderSheet();
+        var after = anchorId ? page.querySelector('#' + anchorId) : null;
+        if (after && anchor) window.scrollTo(0, scrollY + (after.getBoundingClientRect().top - beforeTop));
+        else window.scrollTo(0, scrollY);
+      }
+
       page.addEventListener('click', function (event) {
         var button = event.target.closest('[data-action]');
         if (!button || !page.contains(button)) return;
         var action = button.getAttribute('data-action');
 
         if (action === 'exam-pick') {
-          if (!session || session.checked) return;
+          if (!session) return;
           var itemIndex = Number(button.getAttribute('data-item'));
           var optionIndex = Number(button.getAttribute('data-option'));
           var item = session.ticket.items[itemIndex];
           if (!item || item.type !== 'test') return;
+          var answerState = session.answers[itemIndex];
+          if (!answerState || typeof answerState.picked === 'number') return;
           var question = dataCache[subjectKey].tests[item.id];
           if (!question || optionIndex < 0 || optionIndex >= question.options.length) return;
-          session.answers[itemIndex].picked = optionIndex;
-          var card = button.closest('.exam-task');
-          if (card) {
-            card.querySelectorAll('[data-action="exam-pick"]').forEach(function (node) {
-              var active = Number(node.getAttribute('data-option')) === optionIndex;
-              node.classList.toggle('is-selected', active);
-              node.setAttribute('aria-pressed', active ? 'true' : 'false');
-            });
-          }
+          answerState.picked = optionIndex;
+          store.recordAnswer(item.id, optionIndex, optionIndex === question.correctIndex);
+          rerenderKeeping('exam-item-' + itemIndex);
+          ui.announce(optionIndex === question.correctIndex ? 'Верно' : 'Неверно. Правильный ответ: ' + (question.options[question.correctIndex] ? question.options[question.correctIndex].letter : '—'));
           return;
         }
 
-        if (action === 'exam-check') {
-          if (!session || session.checked) return;
-          session.checked = true;
-          renderSheet();
-          var result = page.querySelector('#exam-result');
-          if (result) {
-            result.scrollIntoView({ behavior: ui.prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
-            result.focus && result.focus({ preventScroll: true });
-          }
-          ui.announce('Ответы проверены.');
+        if (action === 'exam-show') {
+          if (!session) return;
+          var showIndex = Number(button.getAttribute('data-item'));
+          var showAnswer = session.answers[showIndex];
+          if (!showAnswer) return;
+          showAnswer.shown = !(showAnswer.shown === true);
+          rerenderKeeping('exam-item-' + showIndex);
           return;
         }
 
@@ -444,20 +448,11 @@
         }
 
         if (action === 'exam-self') {
-          if (!session || !session.checked) return;
+          if (!session) return;
           var selfIndex = Number(button.getAttribute('data-item'));
           if (!session.answers[selfIndex]) return;
           session.answers[selfIndex].ok = button.getAttribute('data-ok') === 'true';
-          var scrollY = window.scrollY;
-          renderSheet();
-          window.scrollTo(0, scrollY);
-          var targetCard = page.querySelector('#exam-item-' + selfIndex);
-          if (targetCard) {
-            targetCard.querySelectorAll('[data-action="exam-self"]').forEach(function (node) {
-              var active = (node.getAttribute('data-ok') === 'true') === (session.answers[selfIndex].ok === true);
-              node.setAttribute('aria-pressed', active ? 'true' : 'false');
-            });
-          }
+          rerenderKeeping('exam-item-' + selfIndex);
           ui.announce(session.answers[selfIndex].ok ? 'Ответ засчитан.' : 'Ответ не засчитан.');
         }
       });
