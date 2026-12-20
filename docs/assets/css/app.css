@@ -3721,9 +3721,9 @@ summary {
     bottom: calc(12px + env(safe-area-inset-bottom, 0px));
     z-index: 50;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
-    width: min(420px, calc(100vw - 24px));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    width: min(480px, calc(100vw - 24px));
     max-width: calc(100vw - 24px);
     padding: 6px 8px;
     border-radius: 28px;
@@ -3861,6 +3861,11 @@ summary {
     display: block;
     padding: 0;
     overflow: hidden;
+    position: sticky;
+    top: calc(60px + env(safe-area-inset-top, 0px));
+    z-index: 25;
+    max-height: 42vh;
+    overflow-y: auto;
   }
 
   .toc-mobile-summary {

@@ -86,7 +86,8 @@
     { key: 'bottom-overview', nav: 'overview', href: '#/overview', label: 'Главная', icon: 'home' },
     { key: 'bottom-pm03', nav: 'subject-pm03', href: '#/subject/pm03', label: 'ПМ.03', icon: 'clipboard' },
     { key: 'bottom-mdk02', nav: 'subject-mdk02', href: '#/subject/mdk02', label: 'МДК 02.02', icon: 'code' },
-    { key: 'bottom-fos', nav: 'subject-fos', href: '#/subject/fos', label: 'МДК 03.02', icon: 'layers' }
+    { key: 'bottom-fos', nav: 'subject-fos', href: '#/subject/fos', label: 'МДК 03.02', icon: 'layers' },
+    { key: 'bottom-search', nav: 'search', href: '#/search', label: 'Поиск', icon: 'search' }
   ];
 
   function buildNavHtml() {
@@ -146,7 +147,7 @@
       else link.removeAttribute('aria-current');
     });
     var subject = subjectFromNav(key);
-    var bottomKey = key === 'overview' ? 'overview' : (subject ? 'subject-' + subject : '');
+    var bottomKey = key === 'overview' ? 'overview' : (key === 'search' ? 'search' : (subject ? 'subject-' + subject : ''));
     document.querySelectorAll('[data-bottom]').forEach(function (link) {
       var active = link.getAttribute('data-bottom') === bottomKey;
       link.classList.toggle('is-active', active);
@@ -336,11 +337,12 @@
     }
   }
 
-  var BOTTOM_DESTINATIONS = ['#/overview', '#/subject/pm03', '#/subject/mdk02', '#/subject/fos'];
+  var BOTTOM_DESTINATIONS = ['#/overview', '#/subject/pm03', '#/subject/mdk02', '#/subject/fos', '#/search'];
 
   function bottomIndex() {
     var route = parseRoute();
     if (route.name === 'overview') return 0;
+    if (route.name === 'search') return 4;
     if (route.name === 'subject') {
       var key = String(route.param || '').split('/')[0];
       if (key === 'pm03') return 1;

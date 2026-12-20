@@ -144,7 +144,7 @@
     if (dataPromises[name]) return dataPromises[name];
     dataPromises[name] = new Promise(function (resolve, reject) {
       var script = document.createElement('script');
-      script.src = 'assets/data/' + name + '.js?v=14';
+      script.src = 'assets/data/' + name + '.js?v=15';
       script.async = true;
       script.onload = function () {
         if (getData(name)) {
