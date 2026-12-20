@@ -260,6 +260,28 @@
     persist();
   }
 
+  function exportProgress() {
+    return JSON.stringify({
+      app: 'examens-09-02-07',
+      savedAt: new Date().toISOString(),
+      state: state
+    }, null, 2);
+  }
+
+  function importProgress(text) {
+    var parsed;
+    try {
+      parsed = JSON.parse(text);
+    } catch (error) {
+      return { ok: false, error: 'Файл не читается: это не JSON.' };
+    }
+    var raw = isObject(parsed) && isObject(parsed.state) ? parsed.state : parsed;
+    if (!isObject(raw)) return { ok: false, error: 'В файле нет данных прогресса.' };
+    state = sanitizeState(raw);
+    persist();
+    return { ok: true };
+  }
+
   function resetProgress() {
     var theme = state.theme;
     var explicit = state.themeExplicit;
@@ -390,6 +412,8 @@
     setTheoryRead: setTheoryRead,
     setTaskDone: setTaskDone,
     setDraft: setDraft,
+    exportProgress: exportProgress,
+    importProgress: importProgress,
     resetProgress: resetProgress
   };
 })();

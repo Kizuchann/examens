@@ -3319,6 +3319,20 @@ button {
   gap: 12px;
 }
 
+.about-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.about-note {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--on-surface-variant);
+}
+
 /* ---------- Пустые состояния, скелетоны, ошибки ---------- */
 
 .empty-state {
