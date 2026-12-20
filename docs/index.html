@@ -55,7 +55,7 @@
       }
     })();
   </script>
-  <link rel="stylesheet" href="assets/css/app.css?v=11">
+  <link rel="stylesheet" href="assets/css/app.css?v=12">
 </head>
 <body>
   <a class="skip-link" href="#main">Перейти к содержимому</a>
@@ -82,6 +82,9 @@
 
     <div class="app-main">
       <header class="app-bar">
+        <button type="button" class="icon-btn appbar-menu" data-action="open-menu" aria-label="Открыть меню" title="Меню">
+          <svg viewBox="0 0 24 24" class="icon" aria-hidden="true" focusable="false"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
         <span class="appbar-title" id="appbar-title">Главная</span>
         <div class="appbar-tools">
           <button type="button" class="icon-btn appbar-search" data-action="open-search" aria-label="Поиск по всем материалам" title="Поиск (клавиша /)">
@@ -120,6 +123,24 @@
     </form>
   </dialog>
 
+  <dialog id="menu-dialog" class="modal menu-modal" aria-labelledby="menu-title">
+    <div class="modal-card menu-card">
+      <div class="menu-head">
+        <h2 id="menu-title">Меню</h2>
+        <button type="button" class="icon-btn" data-action="close-menu" aria-label="Закрыть меню">
+          <svg viewBox="0 0 24 24" class="icon" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+      <nav class="nav menu-nav" id="menu-nav" aria-label="Разделы"></nav>
+      <div class="sidebar-foot">
+        <button type="button" class="btn btn-text btn-quiet-danger" data-action="reset-open">
+          <svg viewBox="0 0 24 24" class="icon" aria-hidden="true" focusable="false"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+          <span>Сбросить прогресс</span>
+        </button>
+      </div>
+    </div>
+  </dialog>
+
   <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
   <div id="live" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
 
@@ -127,18 +148,18 @@
     <div class="noscript">Для работы сайта нужен включённый JavaScript.</div>
   </noscript>
 
-  <script src="assets/data/summary.js?v=11"></script>
-  <script src="assets/js/store.js?v=11"></script>
-  <script src="assets/js/ui.js?v=11"></script>
-  <script src="assets/js/views/overview.js?v=11"></script>
-  <script src="assets/js/views/subject.js?v=11"></script>
-  <script src="assets/js/views/search.js?v=11"></script>
-  <script src="assets/js/views/about.js?v=11"></script>
-  <script src="assets/js/views/fos.js?v=11"></script>
-  <script src="assets/js/views/fos-cards.js?v=11"></script>
-  <script src="assets/js/views/theory.js?v=11"></script>
-  <script src="assets/js/views/tasks.js?v=11"></script>
-  <script src="assets/js/app.js?v=11"></script>
+  <script src="assets/data/summary.js?v=12"></script>
+  <script src="assets/js/store.js?v=12"></script>
+  <script src="assets/js/ui.js?v=12"></script>
+  <script src="assets/js/views/overview.js?v=12"></script>
+  <script src="assets/js/views/subject.js?v=12"></script>
+  <script src="assets/js/views/search.js?v=12"></script>
+  <script src="assets/js/views/about.js?v=12"></script>
+  <script src="assets/js/views/fos.js?v=12"></script>
+  <script src="assets/js/views/fos-cards.js?v=12"></script>
+  <script src="assets/js/views/theory.js?v=12"></script>
+  <script src="assets/js/views/tasks.js?v=12"></script>
+  <script src="assets/js/app.js?v=12"></script>
   <script>
     if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
       window.addEventListener('load', function () {

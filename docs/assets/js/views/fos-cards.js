@@ -38,8 +38,8 @@
     page.innerHTML =
       pageHead(
         'МДК 03.02',
-        'Открытые вопросы',
-        '32 вопроса с готовыми ответами. Сначала ответь сам, потом открой ответ и отметь, знаешь ли тему.'
+        'Открытые вопросы (с ответами)',
+        'Вопрос без вариантов ответа: сначала ответь своими словами, потом открой готовый ответ и отметь «Знаю» или «Повторить».'
       ) +
       '<section class="card progress-strip" aria-label="Прогресс по карточкам">' +
         '<div class="progress-strip-copy"><span class="progress-strip-label">Знаю</span><strong class="progress-strip-value" data-b-summary>0 из ' + data.items.length + '</strong></div>' +
@@ -60,7 +60,7 @@
             '</div>' +
           '</div>' +
           '<p class="result-count" role="status" data-b-result>Показано ' + data.items.length + ' из ' + data.items.length + '</p>'
-        : '<a class="back-link" href="#/fos-b">' + icon('arrowLeft') + '<span>Все открытые вопросы</span></a>') +
+        : '<a class="back-link" href="#/fos-b">' + icon('arrowLeft') + '<span>Все вопросы с ответами</span></a>') +
       '<div class="cards-grid" data-b-list>' +
         data.items.map(function (item) {
           return (

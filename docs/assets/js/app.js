@@ -13,6 +13,7 @@
   var viewEl = document.getElementById('view');
   var appbarTitle = document.getElementById('appbar-title');
   var resetDialog = document.getElementById('reset-dialog');
+  var menuDialog = document.getElementById('menu-dialog');
 
   var currentCleanup = null;
   var routeToken = 0;
@@ -62,7 +63,7 @@
       items: [
         { key: 'theory-fos', href: '#/theory/fos', label: 'Теория', icon: 'book', count: summary ? summary.theory.fos : null },
         { key: 'fos-a', href: '#/fos-a', label: 'Тест', icon: 'quiz', count: summary ? summary.fosA.complete : null },
-        { key: 'fos-b', href: '#/fos-b', label: 'Открытые вопросы', icon: 'cards', count: summary ? summary.fosB.visible : null },
+        { key: 'fos-b', href: '#/fos-b', label: 'Открытые вопросы (с ответами)', icon: 'cards', count: summary ? summary.fosB.visible : null },
         { key: 'fos-c', href: '#/fos-c', label: 'Практика', icon: 'terminal', count: summary ? summary.fosC.total : null }
       ]
     },
@@ -165,6 +166,25 @@
       resetDialog.showModal();
     } else {
       resetDialog.setAttribute('open', '');
+    }
+  }
+
+  function openMenuDialog() {
+    if (!menuDialog) return;
+    if (typeof menuDialog.showModal === 'function') {
+      menuDialog.returnValue = '';
+      menuDialog.showModal();
+    } else {
+      menuDialog.setAttribute('open', '');
+    }
+  }
+
+  function closeMenuDialog() {
+    if (!menuDialog) return;
+    if (typeof menuDialog.close === 'function' && menuDialog.open) {
+      menuDialog.close();
+    } else {
+      menuDialog.removeAttribute('open');
     }
   }
 
@@ -409,7 +429,12 @@
     var actionEl = event.target.closest('[data-action]');
     if (!actionEl) return;
     var action = actionEl.getAttribute('data-action');
-    if (action === 'reset-open') {
+    if (action === 'open-menu') {
+      openMenuDialog();
+    } else if (action === 'close-menu') {
+      closeMenuDialog();
+    } else if (action === 'reset-open') {
+      if (menuDialog && menuDialog.open) closeMenuDialog();
       openResetDialog();
     } else if (action === 'route-retry') {
       renderRoute(false);
@@ -471,8 +496,22 @@
   function init() {
     var sidebarNav = document.getElementById('sidebar-nav');
     var bottomNav = document.getElementById('bottom-nav');
+    var menuNav = document.getElementById('menu-nav');
     if (sidebarNav) sidebarNav.innerHTML = buildNavHtml();
     if (bottomNav) bottomNav.innerHTML = buildBottomNavHtml();
+    if (menuNav) menuNav.innerHTML = buildNavHtml();
+
+    if (menuNav) {
+      menuNav.addEventListener('click', function (event) {
+        var link = event.target && event.target.closest ? event.target.closest('a') : null;
+        if (link) closeMenuDialog();
+      });
+    }
+    if (menuDialog) {
+      menuDialog.addEventListener('click', function (event) {
+        if (event.target === menuDialog) closeMenuDialog();
+      });
+    }
 
     applyTheme(store.getState().theme);
     store.onUnavailable(showStorageWarning);
