@@ -599,21 +599,15 @@ button.appbar-menu {
   display: flex;
   flex-direction: column;
   gap: 22px;
-  animation: page-in .22s var(--ease) both;
-  will-change: opacity, transform;
-  backface-visibility: hidden;
-  transform: translateZ(0);
-  contain: layout paint style;
+  animation: page-in .16s var(--ease) both;
 }
 
 @keyframes page-in {
   from {
-    opacity: 0;
-    transform: translateY(4px);
+    opacity: 0.88;
   }
   to {
     opacity: 1;
-    transform: none;
   }
 }
 
@@ -627,8 +621,8 @@ body[data-nav-dir='prev'] .page {
 
 @keyframes page-slide-next {
   from {
-    opacity: 0;
-    transform: translateX(28px);
+    opacity: 0.88;
+    transform: translateX(12px);
   }
   to {
     opacity: 1;
@@ -638,8 +632,8 @@ body[data-nav-dir='prev'] .page {
 
 @keyframes page-slide-prev {
   from {
-    opacity: 0;
-    transform: translateX(-28px);
+    opacity: 0.88;
+    transform: translateX(-12px);
   }
   to {
     opacity: 1;

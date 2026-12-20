@@ -121,13 +121,9 @@
               ? '<a class="section-next" href="#/theory/' + subjectKey + '/' + nextSection.num + '" data-section-next="' + nextSection.num + '">' +
                   '<span>Следующий раздел</span>' + icon('arrowRight') +
                 '</a>'
-              : (nextSubject
-                  ? '<a class="section-next" href="#/theory/' + nextSubject.key + '" data-next-subject="' + nextSubject.key + '">' +
-                      '<span>Следующий предмет: ' + esc(nextSubject.code) + '</span>' + icon('arrowRight') +
-                    '</a>'
-                  : '<a class="section-next" href="#/theory">' +
-                      '<span>К выбору предметов</span>' + icon('arrowRight') +
-                    '</a>')) +
+              : '<a class="section-next" href="#/subject/' + subjectKey + '">' +
+                  '<span>К материалам предмета</span>' + icon('arrowRight') +
+                '</a>') +
           '</div>' +
         '</section>'
       );
