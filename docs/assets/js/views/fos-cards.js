@@ -71,6 +71,7 @@
               '<h3 class="b-title">' + item.titleHtml + '</h3>' +
               '<div class="b-answer" id="b-answer-' + item.id + '" hidden>' +
                 '<div class="prose prose-compact">' + item.answerHtml + '</div>' +
+                ui.noteField('card:' + item.id) +
               '</div>' +
               '<div class="b-foot">' +
                 '<button type="button" class="btn btn-outlined btn-sm b-toggle" data-action="b-toggle" aria-expanded="false" aria-controls="b-answer-' + item.id + '">' +
@@ -89,6 +90,7 @@
         ui.emptyState('Ничего не найдено', 'Подходящих вопросов нет. Измените запрос или сбросьте фильтр.', '<button type="button" class="btn btn-tonal btn-sm" data-action="b-reset">Сбросить фильтр</button>') +
       '</div>';
     root.replaceChildren(page);
+    ui.initNotes(page);
 
     var listEl = page.querySelector('[data-b-list]');
     var cards = Array.prototype.slice.call(listEl.querySelectorAll('.b-card'));
@@ -255,6 +257,7 @@
           '</div>' +
           '<div class="c-body" id="c-body-' + item.id + '" hidden>' +
             '<div class="prose">' + item.bodyHtml + '</div>' +
+            ui.noteField('practice:' + item.id) +
           '</div>' +
         '</article>'
       );
@@ -274,6 +277,7 @@
       '</section>' +
       '<div class="c-list">' + cardsHtml + '</div>';
     root.replaceChildren(page);
+    ui.initNotes(page);
 
     var summaryEl = page.querySelector('[data-c-summary]');
     var barHost = page.querySelector('[data-c-bar]');

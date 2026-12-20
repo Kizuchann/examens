@@ -190,6 +190,7 @@
             '</button>' +
           '</div>' +
           '<div class="prose">' + item.solutionHtml + '</div>' +
+          ui.noteField('task:' + config.kind + ':' + item.id) +
         '</section>' +
         '<nav class="pager" aria-label="Соседние задания">' +
           (prev
@@ -202,6 +203,7 @@
             : '') +
         '</nav>';
       root.replaceChildren(page);
+      ui.initNotes(page);
 
       page.addEventListener('click', function (event) {
         var doneButton = event.target.closest('[data-action="task-done"]');

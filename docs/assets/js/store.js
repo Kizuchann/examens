@@ -26,7 +26,8 @@
       practice: {},
       theory: {},
       tasks: { pm03: {}, mdk02: {} },
-      drafts: {}
+      drafts: {},
+      notes: {}
     };
   }
 
@@ -135,6 +136,16 @@
         var id = Number(key);
         if (!/^\d+$/.test(key) || !isIntegerInRange(id, 1, 29) || id === 11) return;
         if (tasks.mdk02[key] === true) clean.tasks.mdk02[String(id)] = true;
+      });
+    }
+
+    if (isObject(raw.notes)) {
+      Object.keys(raw.notes).forEach(function (key) {
+        if (!/^(card:\d{1,2}|task:(pm03|mdk02):\d{1,2}|practice:\d)$/.test(key)) return;
+        var note = raw.notes[key];
+        if (typeof note !== 'string') return;
+        note = note.slice(0, 2000);
+        if (note) clean.notes[key] = note;
       });
     }
 
@@ -282,6 +293,18 @@
     return { ok: true };
   }
 
+  function getNote(key) {
+    return state.notes && typeof state.notes[key] === 'string' ? state.notes[key] : '';
+  }
+
+  function setNote(key, text) {
+    if (!/^(card:\d{1,2}|task:(pm03|mdk02):\d{1,2}|practice:\d)$/.test(key)) return;
+    var value = typeof text === 'string' ? text.slice(0, 2000) : '';
+    if (value.trim()) state.notes[key] = value;
+    else delete state.notes[key];
+    persist();
+  }
+
   function resetProgress() {
     var theme = state.theme;
     var explicit = state.themeExplicit;
@@ -412,6 +435,8 @@
     setTheoryRead: setTheoryRead,
     setTaskDone: setTaskDone,
     setDraft: setDraft,
+    getNote: getNote,
+    setNote: setNote,
     exportProgress: exportProgress,
     importProgress: importProgress,
     resetProgress: resetProgress

@@ -144,7 +144,7 @@
     if (dataPromises[name]) return dataPromises[name];
     dataPromises[name] = new Promise(function (resolve, reject) {
       var script = document.createElement('script');
-      script.src = 'assets/data/' + name + '.js?v=10';
+      script.src = 'assets/data/' + name + '.js?v=11';
       script.async = true;
       script.onload = function () {
         if (getData(name)) {
@@ -233,8 +233,53 @@
     );
   }
 
+  function noteField(key, placeholder) {
+    var id = 'note-' + String(key).replace(/[^a-z0-9]+/gi, '-');
+    return (
+      '<div class="note-box">' +
+        '<label class="note-label" for="' + id + '">Моя заметка</label>' +
+        '<textarea id="' + id + '" class="note-input" data-note="' + esc(key) + '" rows="3" maxlength="2000" placeholder="' +
+          esc(placeholder || 'Своими словами: что запомнить, где ошибся, что спросить') + '"></textarea>' +
+        '<p class="note-status" data-note-status aria-live="polite"></p>' +
+      '</div>'
+    );
+  }
+
+  function initNotes(root) {
+    var store = App.store;
+    if (!store || !root) return;
+    var timers = new WeakMap();
+    root.querySelectorAll('[data-note]').forEach(function (input) {
+      var key = input.getAttribute('data-note');
+      var status = input.parentNode.querySelector('[data-note-status]');
+      var saved = store.getNote ? store.getNote(key) : '';
+      if (saved) input.value = saved;
+      var sync = function (message) {
+        if (!status) return;
+        status.textContent = message || '';
+        if (!message) return;
+        window.clearTimeout(timers.get(input));
+        timers.set(input, window.setTimeout(function () {
+          if (status.textContent === message) status.textContent = '';
+        }, 2200));
+      };
+      var save = function () {
+        if (!store.setNote) return;
+        store.setNote(key, input.value);
+        sync(input.value.trim() ? 'Заметка сохранена' : 'Заметка удалена');
+      };
+      input.addEventListener('input', function () {
+        window.clearTimeout(timers.get(input));
+        timers.set(input, window.setTimeout(save, 450));
+      });
+      input.addEventListener('blur', save);
+    });
+  }
+
   App.ui = {
     esc: esc,
+    noteField: noteField,
+    initNotes: initNotes,
     icon: icon,
     ring: ring,
     bar: bar,
