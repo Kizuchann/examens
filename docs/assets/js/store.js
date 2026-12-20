@@ -7,7 +7,7 @@
   var THEMES = ['system', 'light', 'dark'];
   var QUIZ_MODES = ['all', 'random', 'mistakes'];
   var CARD_MARKS = ['know', 'review'];
-  var THEORY_ID_RE = /^(fos-t[1-7]|pm03-t(?:10|[1-9])|mdk02-t(?:10|[1-9]))$/;
+  var THEORY_ID_RE = /^(fos-t[1-7]|pm03-t(?:10|[1-9])|mdk02-t(?:1[01]|[1-9]))$/;
 
   function isTheoryId(key) {
     return THEORY_ID_RE.test(key);
