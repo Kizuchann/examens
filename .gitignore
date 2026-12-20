@@ -1,0 +1,14 @@
+.freebuff/
+.cloud-attachments/
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+
+# Служебные и исходные файлы: только локально
+AGENTS.md
+Материалы/
+docs/tools/
+PM03/
+MDK_02/
+Screens/

@@ -1,0 +1,309 @@
+(function () {
+  'use strict';
+
+  var App = window.ExamApp = window.ExamApp || {};
+  var ui = App.ui;
+  var store = App.store;
+  var esc = ui.esc;
+  var icon = ui.icon;
+
+  App.views = App.views || {};
+
+  var bState = { query: '', filter: 'all' };
+
+  function pageHead(eyebrow, title, lede) {
+    return (
+      '<header class="page-head">' +
+        '<p class="eyebrow">' + esc(eyebrow) + '</p>' +
+        '<h1>' + esc(title) + '</h1>' +
+        '<p class="lede">' + esc(lede) + '</p>' +
+      '</header>'
+    );
+  }
+
+  /* ---------- Часть B: карточки ---------- */
+
+  function renderFosB(root, data) {
+    var page = document.createElement('div');
+    page.className = 'page';
+    page.innerHTML =
+      pageHead(
+        'МДК 03.02',
+        'Открытые вопросы',
+        '32 вопроса с готовыми ответами. Сначала ответь сам, потом открой ответ и отметь, знаешь ли тему.'
+      ) +
+      '<section class="card progress-strip" aria-label="Прогресс по карточкам">' +
+        '<div class="progress-strip-copy"><span class="progress-strip-label">Знаю</span><strong class="progress-strip-value" data-b-summary>0 из ' + data.items.length + '</strong></div>' +
+        '<div data-b-bar></div>' +
+      '</section>' +
+      '<div class="toolbar">' +
+        '<div class="search-box">' +
+          icon('search') +
+          '<input type="search" id="b-search" class="search-input" placeholder="Поиск по вопросам и ответам" aria-label="Поиск по вопросам и ответам" autocomplete="off">' +
+          '<button type="button" class="icon-btn search-clear" data-action="b-clear" aria-label="Очистить поиск" hidden>' + icon('close') + '</button>' +
+        '</div>' +
+        '<div class="filter-chips" role="group" aria-label="Фильтр по отметкам">' +
+          '<button type="button" class="chip-btn" data-action="b-filter" data-filter="all" aria-pressed="true">Все<span class="chip-btn-count" data-b-chip-count="all">' + data.items.length + '</span></button>' +
+          '<button type="button" class="chip-btn" data-action="b-filter" data-filter="review" aria-pressed="false">Повторить<span class="chip-btn-count" data-b-chip-count="review">0</span></button>' +
+          '<button type="button" class="chip-btn" data-action="b-filter" data-filter="know" aria-pressed="false">Знаю<span class="chip-btn-count" data-b-chip-count="know">0</span></button>' +
+          '<button type="button" class="chip-btn" data-action="b-filter" data-filter="none" aria-pressed="false">Без отметки<span class="chip-btn-count" data-b-chip-count="none">' + data.items.length + '</span></button>' +
+        '</div>' +
+      '</div>' +
+      '<p class="result-count" role="status" data-b-result>Показано ' + data.items.length + ' из ' + data.items.length + '</p>' +
+      '<div class="cards-grid" data-b-list>' +
+        data.items.map(function (item) {
+          return (
+            '<article class="card b-card" data-card-id="' + item.id + '">' +
+              '<div class="b-head">' +
+                '<span class="num-badge">' + item.id + '</span>' +
+              '</div>' +
+              '<h3 class="b-title">' + item.titleHtml + '</h3>' +
+              '<div class="b-answer" id="b-answer-' + item.id + '" hidden>' +
+                '<div class="prose prose-compact">' + item.answerHtml + '</div>' +
+              '</div>' +
+              '<div class="b-foot">' +
+                '<button type="button" class="btn btn-outlined btn-sm b-toggle" data-action="b-toggle" aria-expanded="false" aria-controls="b-answer-' + item.id + '">' +
+                  icon('chevronRight', 'chev') + '<span class="b-toggle-label">Показать ответ</span>' +
+                '</button>' +
+                '<div class="mark-group" role="group" aria-label="Отметка для вопроса ' + item.id + '">' +
+                  '<button type="button" class="mark-btn mark-know" data-action="b-mark" data-mark="know" aria-pressed="false">' + icon('check') + '<span>Знаю</span></button>' +
+                  '<button type="button" class="mark-btn mark-review" data-action="b-mark" data-mark="review" aria-pressed="false">' + icon('repeat') + '<span>Повторить</span></button>' +
+                '</div>' +
+              '</div>' +
+            '</article>'
+          );
+        }).join('') +
+      '</div>' +
+      '<div data-b-empty hidden>' +
+        ui.emptyState('Ничего не найдено', 'Подходящих вопросов нет. Измените запрос или сбросьте фильтр.', '<button type="button" class="btn btn-tonal btn-sm" data-action="b-reset">Сбросить фильтр</button>') +
+      '</div>';
+    root.replaceChildren(page);
+
+    var listEl = page.querySelector('[data-b-list]');
+    var cards = Array.prototype.slice.call(listEl.querySelectorAll('.b-card'));
+    var searchInput = page.querySelector('#b-search');
+    var clearButton = page.querySelector('[data-action="b-clear"]');
+    var emptyEl = page.querySelector('[data-b-empty]');
+    var resultEl = page.querySelector('[data-b-result]');
+    var barHost = page.querySelector('[data-b-bar]');
+    var summaryEl = page.querySelector('[data-b-summary]');
+
+    if (bState.query) searchInput.value = bState.query;
+
+    function countMarks() {
+      var state = store.getState();
+      var counts = { know: 0, review: 0, none: 0 };
+      data.items.forEach(function (item) {
+        var mark = state.cards[String(item.id)];
+        if (mark === 'know') counts.know += 1;
+        else if (mark === 'review') counts.review += 1;
+        else counts.none += 1;
+      });
+      return counts;
+    }
+
+    function updateSummary() {
+      var counts = countMarks();
+      var total = data.items.length;
+      summaryEl.textContent = counts.know + ' из ' + total;
+      barHost.innerHTML = ui.bar(total ? (counts.know / total) * 100 : 0, 'Отмечено «Знаю»: ' + counts.know + ' из ' + total);
+      page.querySelectorAll('[data-b-chip-count]').forEach(function (node) {
+        node.textContent = counts[node.getAttribute('data-b-chip-count')];
+      });
+    }
+
+    function matches(item) {
+      var mark = store.getState().cards[String(item.id)] || null;
+      if (bState.filter === 'know' && mark !== 'know') return false;
+      if (bState.filter === 'review' && mark !== 'review') return false;
+      if (bState.filter === 'none' && mark !== null) return false;
+      var query = bState.query.toLowerCase().replace(/ё/g, 'е').trim();
+      if (query && item.search.indexOf(query) === -1) return false;
+      return true;
+    }
+
+    function applyFilters() {
+      var visible = 0;
+      cards.forEach(function (card, index) {
+        var show = matches(data.items[index]);
+        card.hidden = !show;
+        if (show) visible += 1;
+      });
+      listEl.hidden = visible === 0;
+      emptyEl.hidden = visible !== 0;
+      resultEl.textContent = 'Показано ' + visible + ' из ' + data.items.length;
+      clearButton.hidden = !searchInput.value;
+    }
+
+    function syncChips() {
+      page.querySelectorAll('[data-action="b-filter"]').forEach(function (chip) {
+        chip.setAttribute('aria-pressed', chip.getAttribute('data-filter') === bState.filter ? 'true' : 'false');
+      });
+    }
+
+    function syncCardButtons(card, id) {
+      var mark = store.getState().cards[String(id)] || null;
+      card.querySelectorAll('[data-action="b-mark"]').forEach(function (button) {
+        button.setAttribute('aria-pressed', button.getAttribute('data-mark') === mark ? 'true' : 'false');
+      });
+    }
+
+    page.addEventListener('click', function (event) {
+      var button = event.target.closest('[data-action]');
+      if (!button || !page.contains(button)) return;
+      var action = button.getAttribute('data-action');
+      if (action === 'b-toggle') {
+        var card = button.closest('.b-card');
+        var body = card.querySelector('.b-answer');
+        var expanded = button.getAttribute('aria-expanded') === 'true';
+        var nextExpanded = !expanded;
+        button.setAttribute('aria-expanded', nextExpanded ? 'true' : 'false');
+        button.classList.toggle('is-open', nextExpanded);
+        body.hidden = !nextExpanded;
+        var label = button.querySelector('.b-toggle-label');
+        if (label) label.textContent = nextExpanded ? 'Скрыть ответ' : 'Показать ответ';
+      } else if (action === 'b-mark') {
+        var targetCard = button.closest('.b-card');
+        var id = Number(targetCard.getAttribute('data-card-id'));
+        var mark = button.getAttribute('data-mark');
+        var current = store.getState().cards[String(id)] || null;
+        var next = current === mark ? null : mark;
+        store.setCardMark(id, next);
+        syncCardButtons(targetCard, id);
+        updateSummary();
+        applyFilters();
+        var markLabel = next === 'know' ? 'Знаю' : (next === 'review' ? 'Повторить' : null);
+        ui.announce('Вопрос ' + id + ': ' + (markLabel ? 'отмечено «' + markLabel + '»' : 'отметка снята'));
+      } else if (action === 'b-filter') {
+        bState.filter = button.getAttribute('data-filter');
+        syncChips();
+        applyFilters();
+      } else if (action === 'b-clear') {
+        searchInput.value = '';
+        bState.query = '';
+        applyFilters();
+        searchInput.focus();
+      } else if (action === 'b-reset') {
+        bState.query = '';
+        bState.filter = 'all';
+        searchInput.value = '';
+        syncChips();
+        applyFilters();
+        searchInput.focus();
+      }
+    });
+
+    searchInput.addEventListener('input', function () {
+      bState.query = searchInput.value;
+      clearButton.hidden = !searchInput.value;
+      applyFilters();
+    });
+
+    syncChips();
+    cards.forEach(function (card) {
+      syncCardButtons(card, Number(card.getAttribute('data-card-id')));
+    });
+    updateSummary();
+    applyFilters();
+  }
+
+  /* ---------- Часть C: практические задания ---------- */
+
+  function renderFosC(root, data) {
+    var state = store.getState();
+    var solvedCount = data.items.filter(function (item) { return state.practice[String(item.id)] === true; }).length;
+
+    var cardsHtml = data.items.map(function (item) {
+      var solved = state.practice[String(item.id)] === true;
+      return (
+        '<article class="card c-card" data-task-id="' + item.id + '">' +
+          '<div class="c-head">' +
+            '<div class="c-badges">' +
+              '<span class="num-badge">C' + item.id + '</span>' +
+            '</div>' +
+            '<h2 class="c-title">' + item.titleHtml + '</h2>' +
+          '</div>' +
+          '<div class="c-actions">' +
+            '<button type="button" class="btn btn-outlined btn-sm c-toggle" data-action="c-toggle" aria-expanded="false" aria-controls="c-body-' + item.id + '">' +
+              icon('chevronRight', 'chev') + '<span class="c-toggle-label">Показать решение</span>' +
+            '</button>' +
+            '<button type="button" class="btn btn-tonal btn-sm solved-btn' + (solved ? ' is-solved' : '') + '" data-action="c-solved" aria-pressed="' + (solved ? 'true' : 'false') + '">' +
+              icon('check') + '<span class="c-solved-label">' + (solved ? 'Разобрано' : 'Отметить разобранным') + '</span>' +
+            '</button>' +
+          '</div>' +
+          '<div class="c-body" id="c-body-' + item.id + '" hidden>' +
+            '<div class="prose">' + item.bodyHtml + '</div>' +
+          '</div>' +
+        '</article>'
+      );
+    }).join('');
+
+    var page = document.createElement('div');
+    page.className = 'page';
+    page.innerHTML =
+      pageHead(
+        'МДК 03.02',
+        'Практика',
+        '4 практических задания с разборами. Сначала попробуй выполнить сам, затем открой решение и отметь задание разобранным.'
+      ) +
+      '<section class="card progress-strip" aria-label="Прогресс по практике C">' +
+        '<div class="progress-strip-copy"><span class="progress-strip-label">Разобрано</span><strong class="progress-strip-value" data-c-summary>' + solvedCount + ' из ' + data.items.length + '</strong></div>' +
+        '<div data-c-bar>' + ui.bar(data.items.length ? (solvedCount / data.items.length) * 100 : 0, 'Разобрано заданий: ' + solvedCount + ' из ' + data.items.length) + '</div>' +
+      '</section>' +
+      '<div class="c-list">' + cardsHtml + '</div>';
+    root.replaceChildren(page);
+
+    var summaryEl = page.querySelector('[data-c-summary]');
+    var barHost = page.querySelector('[data-c-bar]');
+
+    function updateProgress() {
+      var current = store.getState();
+      var solved = data.items.filter(function (item) { return current.practice[String(item.id)] === true; }).length;
+      summaryEl.textContent = solved + ' из ' + data.items.length;
+      barHost.innerHTML = ui.bar(data.items.length ? (solved / data.items.length) * 100 : 0, 'Разобрано заданий: ' + solved + ' из ' + data.items.length);
+    }
+
+    page.addEventListener('click', function (event) {
+      var button = event.target.closest('[data-action]');
+      if (!button || !page.contains(button)) return;
+      var action = button.getAttribute('data-action');
+      var card = button.closest('.c-card');
+      if (!card) return;
+      var id = Number(card.getAttribute('data-task-id'));
+      if (action === 'c-toggle') {
+        var body = card.querySelector('.c-body');
+        var expanded = button.getAttribute('aria-expanded') === 'true';
+        var nextExpanded = !expanded;
+        button.setAttribute('aria-expanded', nextExpanded ? 'true' : 'false');
+        button.classList.toggle('is-open', nextExpanded);
+        body.hidden = !nextExpanded;
+        var label = button.querySelector('.c-toggle-label');
+        if (label) label.textContent = nextExpanded ? 'Скрыть решение' : 'Показать решение';
+      } else if (action === 'c-solved') {
+        var current = store.getState().practice[String(id)] === true;
+        var next = !current;
+        store.setSolved(id, next);
+        button.setAttribute('aria-pressed', next ? 'true' : 'false');
+        button.classList.toggle('is-solved', next);
+        var solvedLabel = button.querySelector('.c-solved-label');
+        if (solvedLabel) solvedLabel.textContent = next ? 'Разобрано' : 'Отметить разобранным';
+        updateProgress();
+        ui.announce('Задание C' + id + ': ' + (next ? 'отмечено как разобранное' : 'отметка снята'));
+      }
+    });
+  }
+
+  App.views['fos-b'] = {
+    title: 'Открытые вопросы',
+    nav: 'fos-b',
+    data: 'fos-b',
+    render: renderFosB
+  };
+
+  App.views['fos-c'] = {
+    title: 'Практика',
+    nav: 'fos-c',
+    data: 'fos-c',
+    render: renderFosC
+  };
+})();
