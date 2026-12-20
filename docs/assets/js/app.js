@@ -36,7 +36,8 @@
     {
       label: null,
       items: [
-        { key: 'overview', href: '#/overview', label: 'Главная', icon: 'home' }
+        { key: 'overview', href: '#/overview', label: 'Главная', icon: 'home' },
+        { key: 'search', href: '#/search', label: 'Поиск', icon: 'search' }
       ]
     },
     {
@@ -340,7 +341,19 @@
       finishRender(title, isInitial);
       return;
     }
-    if (view.data) {
+    if (view.dataList) {
+      viewEl.innerHTML = ui.skeleton();
+      Promise.all(view.dataList.map(ui.loadData)).then(function (data) {
+        if (token !== routeToken) return;
+        currentCleanup = view.render(viewEl, data, route.param, summary) || null;
+        if (restoreY != null) window.scrollTo(0, restoreY);
+        finishRender(title, isInitial);
+      }).catch(function (error) {
+        if (token !== routeToken) return;
+        renderError(view, error);
+        finishRender(title, isInitial);
+      });
+    } else if (view.data) {
       viewEl.innerHTML = ui.skeleton();
       ui.loadData(view.data).then(function (data) {
         if (token !== routeToken) return;
@@ -359,7 +372,7 @@
     }
   }
 
-  var RIPPLE_SELECTOR = '.btn, .bottom-nav-item, .nav-item, .task-item, .exam-card, .chip-btn, .theme-btn, .icon-btn, .subject-card-link, .back-link, .pager-link, .mode-card, .quiz-option, .mark-btn, .step-row, .copy-btn, .tab, .toc-link';
+  var RIPPLE_SELECTOR = '.btn, .bottom-nav-item, .nav-item, .task-item, .exam-card, .chip-btn, .theme-btn, .icon-btn, .subject-card-link, .back-link, .pager-link, .mode-card, .quiz-option, .mark-btn, .step-row, .copy-btn, .tab, .toc-link, .search-hit';
 
   function addRipple(host, event) {
     if (!host || host.disabled || host.getAttribute('aria-disabled') === 'true') return;
@@ -402,6 +415,30 @@
       renderRoute(false);
     } else if (action === 'copy-code') {
       copyCode(actionEl);
+    } else if (action === 'open-search') {
+      if (window.location.hash === '#/search') {
+        var searchInput = document.getElementById('site-search');
+        if (searchInput) searchInput.focus();
+      } else {
+        window.location.hash = '#/search';
+      }
+    }
+  });
+
+  document.addEventListener('keydown', function (event) {
+    if (event.defaultPrevented || event.altKey) return;
+    var withModifier = event.ctrlKey || event.metaKey;
+    var isSearchKey = (withModifier && (event.key === 'k' || event.key === 'K')) || (!withModifier && event.key === '/');
+    if (!isSearchKey) return;
+    var target = event.target;
+    var typing = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable);
+    if (typing) return;
+    event.preventDefault();
+    if (window.location.hash === '#/search') {
+      var input = document.getElementById('site-search');
+      if (input) input.focus();
+    } else {
+      window.location.hash = '#/search';
     }
   });
 

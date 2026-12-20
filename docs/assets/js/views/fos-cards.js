@@ -24,6 +24,8 @@
   /* ---------- Часть B: карточки ---------- */
 
   function renderFosB(root, data, param) {
+    var focusId = /^\d+$/.test(String(param || '')) ? Number(param) : null;
+    if (focusId !== null && !data.items.some(function (item) { return item.id === focusId; })) focusId = null;
     if (param === 'review') {
       var hasReview = data.items.some(function (item) {
         return store.getState().cards[String(item.id)] === 'review';
@@ -43,20 +45,22 @@
         '<div class="progress-strip-copy"><span class="progress-strip-label">Знаю</span><strong class="progress-strip-value" data-b-summary>0 из ' + data.items.length + '</strong></div>' +
         '<div data-b-bar></div>' +
       '</section>' +
-      '<div class="toolbar">' +
-        '<div class="search-box">' +
-          icon('search') +
-          '<input type="search" id="b-search" class="search-input" placeholder="Поиск по вопросам и ответам" aria-label="Поиск по вопросам и ответам" autocomplete="off">' +
-          '<button type="button" class="icon-btn search-clear" data-action="b-clear" aria-label="Очистить поиск" hidden>' + icon('close') + '</button>' +
-        '</div>' +
-        '<div class="filter-chips" role="group" aria-label="Фильтр по отметкам">' +
-          '<button type="button" class="chip-btn" data-action="b-filter" data-filter="all" aria-pressed="true">Все<span class="chip-btn-count" data-b-chip-count="all">' + data.items.length + '</span></button>' +
-          '<button type="button" class="chip-btn" data-action="b-filter" data-filter="review" aria-pressed="false">Повторить<span class="chip-btn-count" data-b-chip-count="review">0</span></button>' +
-          '<button type="button" class="chip-btn" data-action="b-filter" data-filter="know" aria-pressed="false">Знаю<span class="chip-btn-count" data-b-chip-count="know">0</span></button>' +
-          '<button type="button" class="chip-btn" data-action="b-filter" data-filter="none" aria-pressed="false">Без отметки<span class="chip-btn-count" data-b-chip-count="none">' + data.items.length + '</span></button>' +
-        '</div>' +
-      '</div>' +
-      '<p class="result-count" role="status" data-b-result>Показано ' + data.items.length + ' из ' + data.items.length + '</p>' +
+      (focusId === null
+        ? '<div class="toolbar">' +
+            '<div class="search-box">' +
+              icon('search') +
+              '<input type="search" id="b-search" class="search-input" placeholder="Поиск по вопросам и ответам" aria-label="Поиск по вопросам и ответам" autocomplete="off">' +
+              '<button type="button" class="icon-btn search-clear" data-action="b-clear" aria-label="Очистить поиск" hidden>' + icon('close') + '</button>' +
+            '</div>' +
+            '<div class="filter-chips" role="group" aria-label="Фильтр по отметкам">' +
+              '<button type="button" class="chip-btn" data-action="b-filter" data-filter="all" aria-pressed="true">Все<span class="chip-btn-count" data-b-chip-count="all">' + data.items.length + '</span></button>' +
+              '<button type="button" class="chip-btn" data-action="b-filter" data-filter="review" aria-pressed="false">Повторить<span class="chip-btn-count" data-b-chip-count="review">0</span></button>' +
+              '<button type="button" class="chip-btn" data-action="b-filter" data-filter="know" aria-pressed="false">Знаю<span class="chip-btn-count" data-b-chip-count="know">0</span></button>' +
+              '<button type="button" class="chip-btn" data-action="b-filter" data-filter="none" aria-pressed="false">Без отметки<span class="chip-btn-count" data-b-chip-count="none">' + data.items.length + '</span></button>' +
+            '</div>' +
+          '</div>' +
+          '<p class="result-count" role="status" data-b-result>Показано ' + data.items.length + ' из ' + data.items.length + '</p>'
+        : '<a class="back-link" href="#/fos-b">' + icon('arrowLeft') + '<span>Все открытые вопросы</span></a>') +
       '<div class="cards-grid" data-b-list>' +
         data.items.map(function (item) {
           return (
@@ -95,7 +99,11 @@
     var barHost = page.querySelector('[data-b-bar]');
     var summaryEl = page.querySelector('[data-b-summary]');
 
-    if (bState.query) searchInput.value = bState.query;
+    if (focusId !== null) {
+      bState.query = '';
+      bState.filter = 'all';
+    }
+    if (bState.query && searchInput) searchInput.value = bState.query;
 
     function countMarks() {
       var state = store.getState();
@@ -120,6 +128,7 @@
     }
 
     function matches(item) {
+      if (focusId !== null && item.id !== focusId) return false;
       var mark = store.getState().cards[String(item.id)] || null;
       if (bState.filter === 'know' && mark !== 'know') return false;
       if (bState.filter === 'review' && mark !== 'review') return false;
@@ -138,8 +147,8 @@
       });
       listEl.hidden = visible === 0;
       emptyEl.hidden = visible !== 0;
-      resultEl.textContent = 'Показано ' + visible + ' из ' + data.items.length;
-      clearButton.hidden = !searchInput.value;
+      if (resultEl) resultEl.textContent = 'Показано ' + visible + ' из ' + data.items.length;
+      if (clearButton && searchInput) clearButton.hidden = !searchInput.value;
     }
 
     function syncChips() {
@@ -186,25 +195,31 @@
         syncChips();
         applyFilters();
       } else if (action === 'b-clear') {
-        searchInput.value = '';
-        bState.query = '';
-        applyFilters();
-        searchInput.focus();
+        if (searchInput) {
+          searchInput.value = '';
+          bState.query = '';
+          applyFilters();
+          searchInput.focus();
+        }
       } else if (action === 'b-reset') {
         bState.query = '';
         bState.filter = 'all';
-        searchInput.value = '';
-        syncChips();
-        applyFilters();
-        searchInput.focus();
+        if (searchInput) {
+          searchInput.value = '';
+          syncChips();
+          applyFilters();
+          searchInput.focus();
+        }
       }
     });
 
-    searchInput.addEventListener('input', function () {
-      bState.query = searchInput.value;
-      clearButton.hidden = !searchInput.value;
-      applyFilters();
-    });
+    if (searchInput) {
+      searchInput.addEventListener('input', function () {
+        bState.query = searchInput.value;
+        if (clearButton) clearButton.hidden = !searchInput.value;
+        applyFilters();
+      });
+    }
 
     syncChips();
     cards.forEach(function (card) {
