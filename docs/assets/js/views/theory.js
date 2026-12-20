@@ -71,6 +71,11 @@
     var targetNum = param ? Number(param) : null;
     if (!targetNum || !items.some(function (section) { return section.num === targetNum; })) targetNum = null;
     var date = summary && summary.dates ? summary.dates[subjectKey] : '';
+    var subjectIndex = -1;
+    for (var si = 0; si < SUBJECTS.length; si += 1) {
+      if (SUBJECTS[si].key === subjectKey) subjectIndex = si;
+    }
+    var nextSubject = subjectIndex >= 0 && subjectIndex < SUBJECTS.length - 1 ? SUBJECTS[subjectIndex + 1] : null;
 
     function displayTitle(section) {
       return section.titlePlain.replace(/^\d+\.\s*/, '');
@@ -99,6 +104,7 @@
       var read = state.theory[section.id] === true;
       var target = section.num === targetNum;
       var nextSection = items[index + 1] || null;
+    var isLast = index === items.length - 1;
       return (
         '<section class="card theory-section' + (target ? ' is-target' : '') + '" id="theory-' + section.num + '" data-num="' + section.num + '" tabindex="-1">' +
           '<div class="section-head">' +
@@ -112,12 +118,16 @@
           '<div class="section-foot">' +
             readButton(read) +
             (nextSection
-              ? '<a class="section-next" href="#/theory/' + subjectKey + '/' + nextSection.num + '">' +
+              ? '<a class="section-next" href="#/theory/' + subjectKey + '/' + nextSection.num + '" data-section-next="' + nextSection.num + '">' +
                   '<span>Следующий раздел</span>' + icon('arrowRight') +
                 '</a>'
-              : '<a class="section-next" href="#/theory/' + subjectKey + '">' +
-                  '<span>К теории предмета</span>' + icon('arrowRight') +
-                '</a>') +
+              : (nextSubject
+                  ? '<a class="section-next" href="#/theory/' + nextSubject.key + '" data-next-subject="' + nextSubject.key + '">' +
+                      '<span>Следующий предмет: ' + esc(nextSubject.code) + '</span>' + icon('arrowRight') +
+                    '</a>'
+                  : '<a class="section-next" href="#/theory">' +
+                      '<span>К выбору предметов</span>' + icon('arrowRight') +
+                    '</a>')) +
           '</div>' +
         '</section>'
       );
@@ -178,6 +188,37 @@
       });
       updateProgress();
       ui.announce('Раздел ' + num + ': ' + (next ? 'отмечен как изученный' : 'отметка снята'));
+    });
+
+    page.addEventListener('click', function (event) {
+      var tocLink = event.target.closest('.toc-link');
+      if (tocLink && page.contains(tocLink)) {
+        event.preventDefault();
+        var num = Number(tocLink.getAttribute('data-toc-num'));
+        var target = page.querySelector('#theory-' + num);
+        if (target) {
+          target.scrollIntoView({ behavior: ui.prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+          target.focus({ preventScroll: true });
+          try { history.replaceState(null, '', '#/theory/' + subjectKey + '/' + num); } catch (error) {}
+        }
+        return;
+      }
+      var nextLink = event.target.closest('.section-next');
+      if (nextLink && page.contains(nextLink)) {
+        var href = nextLink.getAttribute('href') || '';
+        var match = href.match(/^#\/theory\/([^/]+)\/(\d+)$/);
+        if (match && match[1] === subjectKey) {
+          event.preventDefault();
+          var nextNum = Number(match[2]);
+          var nextTarget = page.querySelector('#theory-' + nextNum);
+          if (nextTarget) {
+            nextTarget.scrollIntoView({ behavior: ui.prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+            nextTarget.focus({ preventScroll: true });
+            try { history.replaceState(null, '', href); } catch (error) {}
+          }
+          return;
+        }
+      }
     });
 
     if (targetNum) {

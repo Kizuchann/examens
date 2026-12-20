@@ -2433,7 +2433,7 @@ body[data-nav-dir='prev'] .page {
   padding: 12px 14px;
   border-radius: 14px;
   background: var(--surface-2);
-  animation: page-in .22s var(--ease) both;
+  margin-top: 2px;
 }
 
 .b-foot {
