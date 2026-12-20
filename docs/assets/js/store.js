@@ -19,7 +19,7 @@
   function emptyState() {
     return {
       version: 1,
-      theme: 'system',
+      theme: 'light',
       quiz: { answers: {}, session: null },
       cards: {},
       practice: {},
