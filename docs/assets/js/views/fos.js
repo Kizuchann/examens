@@ -436,7 +436,8 @@
       }
     });
 
-    if (param === 'mistakes' && !store.getState().quiz.session && mistakesIds().length) {
+    var activeSession = store.getState().quiz.session;
+    if (param === 'mistakes' && mistakesIds().length && (!activeSession || activeSession.mode !== 'mistakes' || activeSession.checked)) {
       aState.tab = 'quiz';
       startQuiz('mistakes');
       return;

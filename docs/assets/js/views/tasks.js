@@ -45,7 +45,10 @@
             '<button type="button" class="chip-btn" data-action="task-filter" data-filter="done" aria-pressed="' + (state.filter === 'done' ? 'true' : 'false') + '">Разобрано<span class="chip-btn-count">' + doneCount + '</span></button>' +
           '</div>' +
         '</div>' +
-        '<p class="muted task-source">' + esc(config.source) + '</p>' +
+        '<div class="task-tools">' +
+          '<p class="muted task-source">' + esc(config.source) + '</p>' +
+          '<button type="button" class="btn btn-outlined btn-sm" data-action="task-random">' + icon('repeat') + '<span>Случайное задание</span></button>' +
+        '</div>' +
         '<p class="result-count" role="status" data-task-result></p>' +
         '<ol class="task-list" data-task-list>' +
           items.map(function (item) {
@@ -125,6 +128,12 @@
           syncChips();
           applyFilters();
           searchInput.focus();
+        } else if (action === 'task-random') {
+          var pool = items.filter(function (item) { return !taskDone(item.id); });
+          if (!pool.length) pool = items;
+          if (!pool.length) return;
+          var pick = pool[Math.floor(Math.random() * pool.length)];
+          window.location.hash = '#/' + config.kind + '/' + pick.id;
         }
       });
 
@@ -174,7 +183,12 @@
           '</div>' +
         '</section>' +
         '<section class="card task-section task-solution" id="task-solution" aria-labelledby="task-solution-title" tabindex="-1" hidden>' +
-          '<h2 id="task-solution-title">Ответ</h2>' +
+          '<div class="section-head-row">' +
+            '<h2 id="task-solution-title">Ответ</h2>' +
+            '<button type="button" class="btn btn-tonal btn-sm done-btn' + (done ? ' is-done' : '') + '" data-action="task-done" aria-pressed="' + (done ? 'true' : 'false') + '">' +
+              icon('check') + '<span class="done-label">' + (done ? 'Разобрано' : 'Отметить разобранным') + '</span>' +
+            '</button>' +
+          '</div>' +
           '<div class="prose">' + item.solutionHtml + '</div>' +
         '</section>' +
         '<nav class="pager" aria-label="Соседние задания">' +
@@ -189,15 +203,18 @@
         '</nav>';
       root.replaceChildren(page);
 
-      var doneButton = page.querySelector('[data-action="task-done"]');
-      doneButton.addEventListener('click', function () {
+      page.addEventListener('click', function (event) {
+        var doneButton = event.target.closest('[data-action="task-done"]');
+        if (!doneButton || !page.contains(doneButton)) return;
         var current = taskDone(item.id);
         var nextState = !current;
         store.setTaskDone(config.kind, item.id, nextState);
-        doneButton.classList.toggle('is-done', nextState);
-        doneButton.setAttribute('aria-pressed', nextState ? 'true' : 'false');
-        var label = doneButton.querySelector('.done-label');
-        if (label) label.textContent = nextState ? 'Разобрано' : 'Отметить разобранным';
+        page.querySelectorAll('[data-action="task-done"]').forEach(function (button) {
+          button.classList.toggle('is-done', nextState);
+          button.setAttribute('aria-pressed', nextState ? 'true' : 'false');
+          var label = button.querySelector('.done-label');
+          if (label) label.textContent = nextState ? 'Разобрано' : 'Отметить разобранным';
+        });
         ui.announce('Задание ' + item.id + ': ' + (nextState ? 'отмечено как разобранное' : 'отметка снята'));
       });
 

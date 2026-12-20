@@ -87,9 +87,18 @@
       );
     }).join('');
 
-    var sectionsHtml = items.map(function (section) {
+    function readButton(read) {
+      return (
+        '<button type="button" class="btn btn-tonal btn-sm read-btn' + (read ? ' is-read' : '') + '" data-action="t-read" aria-pressed="' + (read ? 'true' : 'false') + '">' +
+          icon('check') + '<span class="read-label">' + (read ? 'Изучено' : 'Отметить изученным') + '</span>' +
+        '</button>'
+      );
+    }
+
+    var sectionsHtml = items.map(function (section, index) {
       var read = state.theory[section.id] === true;
       var target = section.num === targetNum;
+      var nextSection = items[index + 1] || null;
       return (
         '<section class="card theory-section' + (target ? ' is-target' : '') + '" id="theory-' + section.num + '" data-num="' + section.num + '" tabindex="-1">' +
           '<div class="section-head">' +
@@ -97,11 +106,19 @@
               '<span class="num-badge" aria-hidden="true">' + section.num + '</span>' +
               '<h2>' + esc(displayTitle(section)) + '</h2>' +
             '</div>' +
-            '<button type="button" class="btn btn-tonal btn-sm read-btn' + (read ? ' is-read' : '') + '" data-action="t-read" aria-pressed="' + (read ? 'true' : 'false') + '">' +
-              icon('check') + '<span class="read-label">' + (read ? 'Изучено' : 'Отметить изученным') + '</span>' +
-            '</button>' +
+            readButton(read) +
           '</div>' +
           '<div class="prose">' + section.bodyHtml + '</div>' +
+          '<div class="section-foot">' +
+            readButton(read) +
+            (nextSection
+              ? '<a class="section-next" href="#/theory/' + subjectKey + '/' + nextSection.num + '">' +
+                  '<span>Следующий раздел</span>' + icon('arrowRight') +
+                '</a>'
+              : '<a class="section-next" href="#/theory/' + subjectKey + '">' +
+                  '<span>К теории предмета</span>' + icon('arrowRight') +
+                '</a>') +
+          '</div>' +
         '</section>'
       );
     }).join('');
@@ -153,10 +170,12 @@
       if (!item) return;
       var next = store.getState().theory[item.id] !== true;
       store.setTheoryRead(item.id, next);
-      button.setAttribute('aria-pressed', next ? 'true' : 'false');
-      button.classList.toggle('is-read', next);
-      var label = button.querySelector('.read-label');
-      if (label) label.textContent = next ? 'Изучено' : 'Отметить изученным';
+      section.querySelectorAll('[data-action="t-read"]').forEach(function (readBtn) {
+        readBtn.setAttribute('aria-pressed', next ? 'true' : 'false');
+        readBtn.classList.toggle('is-read', next);
+        var label = readBtn.querySelector('.read-label');
+        if (label) label.textContent = next ? 'Изучено' : 'Отметить изученным';
+      });
       updateProgress();
       ui.announce('Раздел ' + num + ': ' + (next ? 'отмечен как изученный' : 'отметка снята'));
     });

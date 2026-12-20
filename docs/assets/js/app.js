@@ -17,6 +17,8 @@
   var currentCleanup = null;
   var routeToken = 0;
   var storageWarned = false;
+  var scrollMemory = {};
+  var lastRenderHash = '';
 
   var dates = summary && summary.dates ? summary.dates : {};
 
@@ -258,6 +260,10 @@
       var key = route.param ? route.param.split('/')[0] : '';
       if (SUBJECT_META[key]) return SUBJECT_META[key].short;
     }
+    if (route.name === 'theory') {
+      var part = route.param ? route.param.split('/')[0] : '';
+      if (SUBJECT_META[part]) return 'Теория · ' + SUBJECT_META[part].short;
+    }
     return view.title;
   }
 
@@ -315,7 +321,14 @@
     appbarTitle.textContent = title;
     setActiveNav(resolveNav(route, view));
 
-    if (!isInitial) window.scrollTo(0, 0);
+    var currentHash = window.location.hash || '#/overview';
+    var restoreY = null;
+    if (!isInitial && lastRenderHash && lastRenderHash !== currentHash) {
+      scrollMemory[lastRenderHash] = window.scrollY;
+      restoreY = typeof scrollMemory[currentHash] === 'number' ? scrollMemory[currentHash] : 0;
+      window.scrollTo(0, 0);
+    }
+    lastRenderHash = currentHash;
 
     if (!view) {
       renderNotFound(route);
@@ -332,6 +345,7 @@
       ui.loadData(view.data).then(function (data) {
         if (token !== routeToken) return;
         currentCleanup = view.render(viewEl, data, route.param, summary) || null;
+        if (restoreY != null) window.scrollTo(0, restoreY);
         finishRender(title, isInitial);
       }).catch(function (error) {
         if (token !== routeToken) return;
@@ -340,6 +354,7 @@
       });
     } else {
       currentCleanup = view.render(viewEl, null, route.param, summary) || null;
+      if (restoreY != null) window.scrollTo(0, restoreY);
       finishRender(title, isInitial);
     }
   }
