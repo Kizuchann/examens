@@ -20,6 +20,9 @@
   var storageWarned = false;
   var scrollMemory = {};
   var lastRenderHash = '';
+  var bottomNavEl = document.getElementById('bottom-nav');
+  var lastScrollY = window.scrollY || 0;
+  var scrollTick = null;
 
   var dates = summary && summary.dates ? summary.dates : {};
 
@@ -325,6 +328,8 @@
   }
 
   function renderRoute(isInitial) {
+    if (bottomNavEl) bottomNavEl.classList.remove('is-hidden');
+    lastScrollY = window.scrollY || 0;
     var token = ++routeToken;
     if (currentCleanup) {
       try {
@@ -367,6 +372,7 @@
         if (token !== routeToken) return;
         currentCleanup = view.render(viewEl, data, route.param, summary) || null;
         if (restoreY != null) window.scrollTo(0, restoreY);
+        lastScrollY = window.scrollY || 0;
         finishRender(title, isInitial);
       }).catch(function (error) {
         if (token !== routeToken) return;
@@ -379,6 +385,7 @@
         if (token !== routeToken) return;
         currentCleanup = view.render(viewEl, data, route.param, summary) || null;
         if (restoreY != null) window.scrollTo(0, restoreY);
+        lastScrollY = window.scrollY || 0;
         finishRender(title, isInitial);
       }).catch(function (error) {
         if (token !== routeToken) return;
@@ -515,6 +522,23 @@
 
     applyTheme(store.getState().theme);
     store.onUnavailable(showStorageWarning);
+
+    window.addEventListener('scroll', function () {
+      if (!bottomNavEl) return;
+      if (scrollTick) return;
+      scrollTick = window.requestAnimationFrame(function () {
+        scrollTick = null;
+        var y = window.scrollY || 0;
+        var delta = y - lastScrollY;
+        if (Math.abs(delta) < 6) return;
+        if (delta > 0 && y > 80) {
+          bottomNavEl.classList.add('is-hidden');
+        } else if (delta < 0) {
+          bottomNavEl.classList.remove('is-hidden');
+        }
+        lastScrollY = y;
+      });
+    }, { passive: true });
 
     if (!window.location.hash) {
       try {
