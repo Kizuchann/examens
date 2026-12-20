@@ -1,6 +1,6 @@
 /* Офлайн-кэш сайта. Обновляй CACHE при каждом релизе. */
-var CACHE = 'examens-v17';
-var V = '?v=17';
+var CACHE = 'examens-v18';
+var V = '?v=18';
 var ASSETS = [
   './',
   './index.html',
