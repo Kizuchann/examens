@@ -326,7 +326,7 @@
               question.options.map(function (option) {
                 var isCorrect = question.answerLabel && option.letter === question.answerLabel;
                 return (
-                  '<li class="q-option' + (isCorrect ? ' is-correct' : '') + (option.missing ? ' is-missing' : '') + '">' +
+                  '<li class="q-option' + (isCorrect ? ' is-correct' : '') + '">' +
                     '<span class="option-letter" aria-hidden="true">' + option.letter + '</span>' +
                     '<span class="option-text">' + option.html + '</span>' +
                     (isCorrect ? '<span class="q-correct-mark">' + icon('check') + '<span>верный ответ</span></span>' : '') +
