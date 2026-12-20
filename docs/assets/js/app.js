@@ -423,6 +423,7 @@
       scrollMemory[lastRenderHash] = window.scrollY;
       restoreY = typeof scrollMemory[currentHash] === 'number' ? scrollMemory[currentHash] : 0;
       window.scrollTo(0, 0);
+      lastScrollY = 0;
     }
     lastRenderHash = currentHash;
 
@@ -465,6 +466,7 @@
     } else {
       currentCleanup = view.render(viewEl, null, route.param, summary) || null;
       if (restoreY != null) window.scrollTo(0, restoreY);
+      lastScrollY = window.scrollY || 0;
       finishRender(title, isInitial);
     }
   }

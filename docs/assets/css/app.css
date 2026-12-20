@@ -517,6 +517,8 @@ button {
   background: color-mix(in srgb, var(--bg) 88%, transparent);
   border-bottom: 1px solid var(--outline-var);
   backdrop-filter: blur(12px);
+  transform: translateZ(0);
+  will-change: transform;
 }
 
 .appbar-title {
@@ -597,13 +599,17 @@ button.appbar-menu {
   display: flex;
   flex-direction: column;
   gap: 22px;
-  animation: page-in .26s var(--ease) both;
+  animation: page-in .22s var(--ease) both;
+  will-change: opacity, transform;
+  backface-visibility: hidden;
+  transform: translateZ(0);
+  contain: layout paint style;
 }
 
 @keyframes page-in {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
