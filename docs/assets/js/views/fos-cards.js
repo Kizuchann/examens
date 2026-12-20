@@ -23,7 +23,14 @@
 
   /* ---------- Часть B: карточки ---------- */
 
-  function renderFosB(root, data) {
+  function renderFosB(root, data, param) {
+    if (param === 'review') {
+      var hasReview = data.items.some(function (item) {
+        return store.getState().cards[String(item.id)] === 'review';
+      });
+      bState.filter = hasReview ? 'review' : 'all';
+      bState.query = '';
+    }
     var page = document.createElement('div');
     page.className = 'page';
     page.innerHTML =
@@ -297,7 +304,9 @@
     title: 'Открытые вопросы',
     nav: 'fos-b',
     data: 'fos-b',
-    render: renderFosB
+    render: function (root, data, param) {
+      renderFosB(root, data, param);
+    }
   };
 
   App.views['fos-c'] = {

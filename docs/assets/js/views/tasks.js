@@ -166,6 +166,7 @@
           '<h2 id="task-attempt-title">Твой ответ</h2>' +
           '<p class="attempt-hint">Напиши ответ своими словами или командами. Черновик сохранится в браузере. Потом открой решение и сравни.</p>' +
           '<textarea class="answer-input" id="task-answer" rows="5" placeholder="Твой ответ…" aria-label="Твой ответ">' + esc(draft) + '</textarea>' +
+          '<p class="draft-status" data-draft-status aria-live="polite">' + (draft ? 'Черновик сохранён' : '') + '</p>' +
           '<div class="attempt-actions">' +
             '<button type="button" class="btn btn-filled" data-action="task-reveal" aria-expanded="false" aria-controls="task-solution">' +
               icon('eye') + '<span class="reveal-label">Показать ответ</span>' +
@@ -201,14 +202,21 @@
       });
 
       var answerInput = page.querySelector('#task-answer');
+      var draftStatus = page.querySelector('[data-draft-status]');
       var draftTimer = null;
+      function saveDraft() {
+        if (draftTimer) {
+          window.clearTimeout(draftTimer);
+          draftTimer = null;
+        }
+        store.setDraft(draftKey, answerInput.value);
+        if (draftStatus) draftStatus.textContent = answerInput.value.trim() ? 'Черновик сохранён' : '';
+      }
       answerInput.addEventListener('input', function () {
         if (draftTimer) window.clearTimeout(draftTimer);
-        draftTimer = window.setTimeout(function () {
-          draftTimer = null;
-          store.setDraft(draftKey, answerInput.value);
-        }, 350);
+        draftTimer = window.setTimeout(saveDraft, 400);
       });
+      answerInput.addEventListener('blur', saveDraft);
 
       var revealButton = page.querySelector('[data-action="task-reveal"]');
       var solution = page.querySelector('#task-solution');
@@ -225,6 +233,10 @@
           });
         }
       });
+
+      return function cleanupDraft() {
+        if (draftTimer) saveDraft();
+      };
     }
 
     return {
@@ -251,8 +263,7 @@
               '</div>';
             return;
           }
-          renderDetail(root, items, item);
-          return;
+          return renderDetail(root, items, item);
         }
         renderList(root, items, listState[config.kind]);
       }

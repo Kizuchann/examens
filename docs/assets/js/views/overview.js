@@ -47,8 +47,35 @@
     if (!info) return '';
     return (
       '<span class="chip chip-date">' + icon('calendar') +
-        '<span>' + esc(info.dateText) + '</span>' +
+        '<span>' + esc(info.dateText) + (info.kind === 'future' ? ' · ' + esc(info.text) : '') + '</span>' +
       '</span>'
+    );
+  }
+
+  function reviewCounts(state) {
+    var mistakes = 0;
+    var answers = state.quiz && state.quiz.answers ? state.quiz.answers : {};
+    Object.keys(answers).forEach(function (key) {
+      if (answers[key] && answers[key].ok === false) mistakes += 1;
+    });
+    var cards = 0;
+    var marks = state.cards || {};
+    Object.keys(marks).forEach(function (key) {
+      if (marks[key] === 'review') cards += 1;
+    });
+    return { mistakes: mistakes, cards: cards };
+  }
+
+  function reviewItem(href, iconName, title, count, text, accent) {
+    return (
+      '<a class="card review-card accent-' + accent + '" href="' + href + '">' +
+        '<span class="review-icon" aria-hidden="true">' + icon(iconName) + '</span>' +
+        '<span class="review-body">' +
+          '<span class="review-title">' + esc(title) + ' <span class="review-count">' + count + '</span></span>' +
+          '<span class="review-text">' + esc(text) + '</span>' +
+        '</span>' +
+        '<span class="review-chev" aria-hidden="true">' + icon('arrowRight') + '</span>' +
+      '</a>'
     );
   }
 
@@ -115,6 +142,23 @@
 
       var overall = totals.total ? (totals.done / totals.total) * 100 : 0;
       var allDone = totals.total > 0 && totals.done >= totals.total;
+      var review = reviewCounts(state);
+      var reviewItems = '';
+      if (review.mistakes > 0) {
+        reviewItems += reviewItem('#/fos-a/mistakes', 'repeat', 'Ошибки в тесте', review.mistakes, 'Отвечено неверно в последний раз. Пройди ещё раз без подсказок.', 'fos');
+      }
+      if (review.cards > 0) {
+        reviewItems += reviewItem('#/fos-b/review', 'cards', 'Открытые вопросы «Повторить»', review.cards, 'Сначала ответь по памяти, потом открой ответ.', 'fos');
+      }
+      var reviewSection = reviewItems
+        ? '<section class="section" aria-labelledby="review-title">' +
+            '<div class="section-head-row">' +
+              '<h2 id="review-title">Повторить в первую очередь</h2>' +
+              '<p class="section-note">Сначала ошибки, потом новое</p>' +
+            '</div>' +
+            '<div class="review-grid">' + reviewItems + '</div>' +
+          '</section>'
+        : '';
 
       root.innerHTML =
         '<div class="page overview-page">' +
@@ -149,14 +193,17 @@
             '<div class="exam-cards">' + cards + '</div>' +
           '</section>' +
 
+          reviewSection +
+
           '<section class="card how-card" aria-labelledby="how-title">' +
             '<span class="how-icon" aria-hidden="true">' + icon('target') + '</span>' +
             '<div class="how-copy">' +
               '<h2 id="how-title">Как готовиться</h2>' +
               '<ol class="guide-steps">' +
                 '<li>Прочитай <strong>теорию</strong> экзамена и отмечай изученные разделы.</li>' +
-                '<li>Разбери <strong>задания и вопросы</strong>: пиши короткий ответ, затем открывай готовый и сравнивай.</li>' +
-                '<li>Ошибочные вопросы прогоняй ещё раз, пока не останется ошибок.</li>' +
+                '<li>Сначала вспомни ответ по памяти, потом открывай <strong>готовый ответ</strong> и сравнивай. Так запоминается лучше, чем просто читать.</li>' +
+                '<li>Ошибки и отметку <strong>«Повторить»</strong> прогоняй на следующий день, пока они не исчезнут.</li>' +
+                '<li>Накануне экзамена повтори только ошибки и короткие ответы для бланка.</li>' +
               '</ol>' +
             '</div>' +
           '</section>' +

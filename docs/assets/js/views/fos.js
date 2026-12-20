@@ -40,7 +40,7 @@
 
   /* ---------- Часть A: тест и список вопросов ---------- */
 
-  function renderFosA(root, data) {
+  function renderFosA(root, data, param) {
     var page = document.createElement('div');
     page.className = 'page';
     page.innerHTML =
@@ -435,6 +435,12 @@
         selectTab(tabs[next].getAttribute('data-tab'), true);
       }
     });
+
+    if (param === 'mistakes' && !store.getState().quiz.session && mistakesIds().length) {
+      aState.tab = 'quiz';
+      startQuiz('mistakes');
+      return;
+    }
 
     selectTab(aState.tab);
   }

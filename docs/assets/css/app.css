@@ -1303,6 +1303,97 @@ button {
   color: var(--on-surface);
 }
 
+/* ---------- Блок «Повторить в первую очередь» ---------- */
+
+.review-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 12px;
+}
+
+.review-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: var(--radius-m);
+  border-color: color-mix(in srgb, var(--accent) 28%, var(--outline-var));
+  color: inherit;
+  text-decoration: none;
+  transition: transform .18s var(--ease), box-shadow .18s var(--ease), border-color .18s var(--ease);
+}
+
+.review-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-2);
+  border-color: var(--accent);
+}
+
+.review-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  border-radius: 13px;
+  background: var(--accent-soft);
+  color: var(--accent-on-soft);
+}
+
+.review-icon .icon {
+  width: 21px;
+  height: 21px;
+}
+
+.review-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.review-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.review-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-on-soft);
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.review-text {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--on-surface-variant);
+}
+
+.review-chev {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--accent);
+  transition: transform .18s var(--ease);
+}
+
+.review-card:hover .review-chev {
+  transform: translateX(3px);
+}
+
 /* ---------- Страница экзамена ---------- */
 
 .subject-hero {
@@ -3272,6 +3363,61 @@ button {
   }
 }
 
+/* ---------- Отклик на нажатие и мелочи для телефона ---------- */
+
+a,
+button,
+summary {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.task-item,
+.exam-card,
+.step-row,
+.subject-card-link,
+.pager-link,
+.mode-card,
+.review-card,
+.b-card,
+.q-card,
+.chip-btn,
+.mark-btn,
+.copy-btn {
+  transition-property: transform, box-shadow, border-color, background, color;
+}
+
+.task-item:active,
+.exam-card:active,
+.step-row:active,
+.subject-card-link:active,
+.pager-link:active,
+.mode-card:active:not(:disabled),
+.review-card:active,
+.b-card:active,
+.chip-btn:active,
+.mark-btn:active,
+.copy-btn:active {
+  transform: scale(.98);
+  transition-duration: .09s;
+}
+
+.task-row {
+  border-radius: var(--radius-m);
+}
+
+.task-solution,
+.quiz-results {
+  scroll-margin-top: 84px;
+}
+
+.draft-status {
+  min-height: 18px;
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--on-surface-variant);
+}
+
 /* ---------- Адаптив ---------- */
 
 @media (max-width: 1080px) {
@@ -3284,7 +3430,7 @@ button {
     -webkit-backdrop-filter: blur(18px) saturate(1.5);
     backdrop-filter: blur(18px) saturate(1.5);
     min-height: 56px;
-    padding: 8px 16px;
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 16px 8px;
     border-bottom: 1px solid color-mix(in srgb, var(--outline-var) 70%, transparent);
   }
 
@@ -3581,6 +3727,12 @@ button {
   .theme-btn {
     width: 31px;
     height: 31px;
+  }
+
+  /* 16px не даёт iOS Safari самому увеличивать страницу при фокусе в поле */
+  .search-input,
+  .answer-input {
+    font-size: 16px;
   }
 
   .step-row {

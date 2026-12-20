@@ -344,7 +344,7 @@
     }
   }
 
-  var RIPPLE_SELECTOR = '.btn, .bottom-nav-item, .nav-item, .task-row, .exam-card, .chip-btn, .theme-btn, .icon-btn, .subject-card-link, .back-link, .pager-link';
+  var RIPPLE_SELECTOR = '.btn, .bottom-nav-item, .nav-item, .task-item, .exam-card, .chip-btn, .theme-btn, .icon-btn, .subject-card-link, .back-link, .pager-link, .mode-card, .quiz-option, .mark-btn, .step-row, .copy-btn, .tab, .toc-link';
 
   function addRipple(host, event) {
     if (!host || host.disabled || host.getAttribute('aria-disabled') === 'true') return;
