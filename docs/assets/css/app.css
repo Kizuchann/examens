@@ -611,6 +611,36 @@ button.appbar-menu {
   }
 }
 
+body[data-nav-dir='next'] .page {
+  animation: page-slide-next .3s var(--ease) both;
+}
+
+body[data-nav-dir='prev'] .page {
+  animation: page-slide-prev .3s var(--ease) both;
+}
+
+@keyframes page-slide-next {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes page-slide-prev {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
 .bottom-nav {
   display: none;
 }

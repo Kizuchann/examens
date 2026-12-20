@@ -23,6 +23,10 @@
   var bottomNavEl = document.getElementById('bottom-nav');
   var lastScrollY = window.scrollY || 0;
   var scrollTick = null;
+  var touchStartX = 0;
+  var touchStartY = 0;
+  var touchStartTime = 0;
+  var touchActive = false;
 
   var dates = summary && summary.dates ? summary.dates : {};
 
@@ -325,6 +329,70 @@
     if (!isInitial && mainEl && typeof mainEl.focus === 'function') {
       mainEl.focus({ preventScroll: true });
     }
+    if (document.body.dataset.navDir) {
+      window.setTimeout(function () {
+        delete document.body.dataset.navDir;
+      }, 320);
+    }
+  }
+
+  var BOTTOM_DESTINATIONS = ['#/overview', '#/subject/pm03', '#/subject/mdk02', '#/subject/fos'];
+
+  function bottomIndex() {
+    var route = parseRoute();
+    if (route.name === 'overview') return 0;
+    if (route.name === 'subject') {
+      var key = String(route.param || '').split('/')[0];
+      if (key === 'pm03') return 1;
+      if (key === 'mdk02') return 2;
+      if (key === 'fos') return 3;
+    }
+    return -1;
+  }
+
+  function ignoreSwipe(target) {
+    if (!target) return true;
+    if (document.querySelector('dialog[open]')) return true;
+    if (target === document || target === window || target === document.body) return false;
+    if (!target.closest) return true;
+    if (target.closest('input, textarea, select, [contenteditable="true"]')) return true;
+    if (target.closest('.table-wrap, .code-body, .search-box, .tabs')) return true;
+    return false;
+  }
+
+  function onTouchStart(event) {
+    if (!event.touches || event.touches.length !== 1) return;
+    if (ignoreSwipe(event.target)) {
+      touchActive = false;
+      return;
+    }
+    var touch = event.touches[0];
+    touchStartX = touch.clientX;
+    touchStartY = touch.clientY;
+    touchStartTime = Date.now();
+    touchActive = true;
+  }
+
+  function onTouchEnd(event) {
+    if (!touchActive) return;
+    touchActive = false;
+    if (!event.changedTouches || !event.changedTouches.length) return;
+    var touch = event.changedTouches[0];
+    var dx = touch.clientX - touchStartX;
+    var dy = touch.clientY - touchStartY;
+    var dt = Date.now() - touchStartTime;
+    if (dt > 700) return;
+    if (Math.abs(dx) < 72) return;
+    if (Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    var idx = bottomIndex();
+    if (idx < 0) return;
+    if (dx < 0 && idx < BOTTOM_DESTINATIONS.length - 1) {
+      if (!ui.prefersReducedMotion()) document.body.dataset.navDir = 'next';
+      window.location.hash = BOTTOM_DESTINATIONS[idx + 1];
+    } else if (dx > 0 && idx > 0) {
+      if (!ui.prefersReducedMotion()) document.body.dataset.navDir = 'prev';
+      window.location.hash = BOTTOM_DESTINATIONS[idx - 1];
+    }
   }
 
   function renderRoute(isInitial) {
@@ -539,6 +607,9 @@
         lastScrollY = y;
       });
     }, { passive: true });
+
+    document.addEventListener('touchstart', onTouchStart, { passive: true });
+    document.addEventListener('touchend', onTouchEnd, { passive: true });
 
     if (!window.location.hash) {
       try {
