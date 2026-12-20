@@ -117,6 +117,15 @@
         '<div class="progress-strip-copy"><span class="progress-strip-label">Изучено</span><strong class="progress-strip-value" data-t-summary>' + readCount + ' из ' + items.length + '</strong></div>' +
         '<div data-t-bar>' + ui.bar(items.length ? (readCount / items.length) * 100 : 0, 'Изучено разделов: ' + readCount + ' из ' + items.length) + '</div>' +
       '</section>' +
+      '<details class="toc-mobile card">' +
+        '<summary class="toc-mobile-summary">' +
+          icon('list') +
+          '<span class="toc-mobile-title">Содержание</span>' +
+          '<span class="toc-mobile-meta">' + readCount + ' из ' + items.length + '</span>' +
+          icon('chevronRight', 'chev') +
+        '</summary>' +
+        '<div class="toc-mobile-list">' + tocHtml + '</div>' +
+      '</details>' +
       '<div class="theory-layout">' +
         '<nav class="toc" aria-label="Содержание курса">' + tocHtml + '</nav>' +
         '<div class="theory-sections">' + sectionsHtml + '</div>' +
@@ -124,11 +133,13 @@
 
     var summaryEl = page.querySelector('[data-t-summary]');
     var barHost = page.querySelector('[data-t-bar]');
+    var mobileMeta = page.querySelector('.toc-mobile-meta');
 
     function updateProgress() {
       var current = store.getState();
       var read = items.filter(function (section) { return current.theory[section.id] === true; }).length;
       summaryEl.textContent = read + ' из ' + items.length;
+      if (mobileMeta) mobileMeta.textContent = read + ' из ' + items.length;
       barHost.innerHTML = ui.bar(items.length ? (read / items.length) * 100 : 0, 'Изучено разделов: ' + read + ' из ' + items.length);
     }
 

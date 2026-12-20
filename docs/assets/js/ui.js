@@ -29,8 +29,54 @@
     code: '<path d="M8 7l-5 5 5 5"/><path d="M16 7l5 5-5 5"/><path d="M13.5 5l-3 14"/>',
     ticket: '<path d="M4 7a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v1.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-3.5a2.5 2.5 0 0 0 0-5z"/><path d="M9 9.5h6M9 13h4"/>',
     pen: '<path d="M4 20l4.2-1L19 8.2 15.8 5 5 15.8z"/><path d="M13.8 7l3.2 3.2"/>',
-    eye: '<path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>'
+    eye: '<path d="M2.5 12S6 6.5 12 6.5 21.5 12 21.5 12 18 17.5 12 17.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+    calendar: '<rect x="4" y="5" width="16" height="16" rx="2.5"/><path d="M8 3v4M16 3v4M4 10h16"/>',
+    target: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none"/>',
+    list: '<path d="M8 6h12M8 12h12M8 18h12"/><path d="M4 6h.01M4 12h.01M4 18h.01"/>'
   };
+
+  var MONTHS = {
+    'января': 0, 'февраля': 1, 'марта': 2, 'апреля': 3, 'мая': 4, 'июня': 5,
+    'июля': 6, 'августа': 7, 'сентября': 8, 'октября': 9, 'ноября': 10, 'декабря': 11
+  };
+
+  function parseExamDate(text, year) {
+    var match = /^(\d{1,2})\s+([а-яё]+)(?:,\s*(\d{1,2}):(\d{2}))?$/i.exec((text || '').trim());
+    if (!match) return null;
+    var month = MONTHS[match[2].toLowerCase()];
+    if (month == null) return null;
+    return new Date(year, month, Number(match[1]), match[3] ? Number(match[3]) : 0, match[4] ? Number(match[4]) : 0);
+  }
+
+  function examCountdown(text, year) {
+    var target = parseExamDate(text, year);
+    if (!target) return null;
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var targetDay = new Date(target.getFullYear(), target.getMonth(), target.getDate());
+    var days = Math.round((targetDay - today) / 86400000);
+    var kind = 'future';
+    var label = '';
+    if (days < 0 || (days === 0 && target.getTime() < now.getTime())) {
+      kind = 'past';
+      label = 'экзамен прошёл';
+    } else if (days === 0) {
+      label = 'сегодня';
+    } else if (days === 1) {
+      label = 'завтра';
+    } else {
+      label = 'через ' + days + ' ' + plural(days, 'день', 'дня', 'дней');
+    }
+    return {
+      target: target,
+      kind: kind,
+      text: label,
+      dateText: String(text || '').trim(),
+      day: String(target.getDate()),
+      month: String(text || '').split(',')[0].trim().split(/\s+/).slice(1).join(' '),
+      time: ('0' + target.getHours()).slice(-2) + ':' + ('0' + target.getMinutes()).slice(-2)
+    };
+  }
 
   var RING_CIRCUMFERENCE = 2 * Math.PI * 42;
   var dataPromises = {};
@@ -199,6 +245,7 @@
     toast: toast,
     announce: announce,
     resolveTheme: resolveTheme,
+    examCountdown: examCountdown,
     prefersReducedMotion: prefersReducedMotion,
     skeleton: skeleton,
     emptyState: emptyState

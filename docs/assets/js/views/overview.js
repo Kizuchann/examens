@@ -4,199 +4,162 @@
   var App = window.ExamApp = window.ExamApp || {};
   var ui = App.ui;
   var store = App.store;
+  var progress = App.progress;
+  var esc = ui.esc;
+  var icon = ui.icon;
 
   App.views = App.views || {};
 
-  var MONTHS = {
-    'января': 0, 'февраля': 1, 'марта': 2, 'апреля': 3, 'мая': 4, 'июня': 5,
-    'июля': 6, 'августа': 7, 'сентября': 8, 'октября': 9, 'ноября': 10, 'декабря': 11
-  };
+  var EXAMS = [
+    {
+      key: 'pm03',
+      code: 'ПМ.03',
+      accent: 'pm03',
+      icon: 'clipboard',
+      title: 'Ревьюирование программных продуктов',
+      meta: 'Квалификационный экзамен · теория и практические задания',
+      cta: 'Открыть экзамен'
+    },
+    {
+      key: 'mdk02',
+      code: 'МДК 02.02',
+      accent: 'mdk02',
+      icon: 'code',
+      title: 'Инструментальные средства разработки ПО',
+      meta: 'Дифференцированный зачёт · теория и практические задания',
+      cta: 'Открыть экзамен'
+    },
+    {
+      key: 'fos',
+      code: 'МДК 03.02',
+      accent: 'fos',
+      icon: 'layers',
+      title: 'ФОС МДК 03.02',
+      meta: 'Теория · тест · открытые вопросы · практика',
+      cta: 'Открыть экзамен'
+    }
+  ];
 
-  function parseExamDate(text, year) {
-    var match = /^(\d{1,2})\s+([а-яё]+)(?:,\s*(\d{1,2}):(\d{2}))?$/i.exec((text || '').trim());
-    if (!match) return null;
-    var month = MONTHS[match[2].toLowerCase()];
-    if (month == null) return null;
-    return new Date(year, month, Number(match[1]), match[3] ? Number(match[3]) : 0, match[4] ? Number(match[4]) : 0);
-  }
-
-  function countdownText(target) {
-    if (!target) return '';
-    var now = new Date();
-    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    var targetDay = new Date(target.getFullYear(), target.getMonth(), target.getDate());
-    var days = Math.round((targetDay - today) / 86400000);
-    if (days < 0 || (days === 0 && target.getTime() < now.getTime())) return 'экзамен прошёл';
-    if (days === 0) return 'сегодня';
-    if (days === 1) return 'завтра';
-    return 'через ' + days + ' ' + ui.plural(days, 'день', 'дня', 'дней');
-  }
-
-  function countState(map, check) {
-    if (!map || typeof map !== 'object') return 0;
-    return Object.keys(map).filter(function (key) {
-      return check(map[key]);
-    }).length;
-  }
-
-  function renderSchedule(summary) {
-    var dates = summary.dates || {};
+  function countdownBadge(examKey, summary) {
+    var raw = summary.dates ? summary.dates[examKey] : '';
     var year = parseInt(String(summary.updated || '').slice(0, 4), 10) || new Date().getFullYear();
-    var exams = [
-      {
-        key: 'pm03',
-        code: 'ПМ.03',
-        icon: 'clipboard',
-        accent: 'primary',
-        title: 'Ревьюирование программных продуктов',
-        meta: summary.pm03.total + ' практических заданий · квалификационный экзамен',
-        cta: 'К заданиям',
-        href: '#/pm03'
-      },
-      {
-        key: 'mdk02',
-        code: 'МДК 02.02',
-        icon: 'code',
-        accent: 'tertiary',
-        title: 'Инструментальные средства разработки ПО',
-        meta: summary.mdk02.total + ' заданий · дифференцированный зачёт',
-        cta: 'К заданиям',
-        href: '#/mdk02'
-      },
-      {
-        key: 'fos',
-        code: 'МДК 03.02',
-        icon: 'layers',
-        accent: 'secondary',
-        title: 'ФОС МДК 03.02',
-        meta: 'Тест A · карточки B · практика C · теория',
-        cta: 'Открыть ФОС',
-        href: '#/fos-a'
-      }
-    ];
-    return exams.map(function (exam) {
-      var raw = dates[exam.key] || '';
-      var target = parseExamDate(raw, year);
-      var day = target ? String(target.getDate()) : '';
-      var month = target ? raw.split(',')[0].trim().split(/\s+/).slice(1).join(' ') : '';
-      var time = target ? ('0' + target.getHours()).slice(-2) + ':' + ('0' + target.getMinutes()).slice(-2) : '';
-      var countdown = countdownText(target);
-      return (
-        '<article class="exam-card accent-' + exam.accent + '">' +
-          '<div class="exam-date">' +
-            '<span class="exam-day">' + ui.esc(day) + '</span>' +
-            '<span class="exam-month">' + ui.esc(month) + '</span>' +
-          '</div>' +
-          '<div class="exam-body">' +
-            '<p class="exam-code">' + ui.icon(exam.icon) + '<span>' + ui.esc(exam.code + (time ? ' · ' + time : '')) + '</span></p>' +
-            '<h3 class="exam-title">' + ui.esc(exam.title) + '</h3>' +
-            '<p class="exam-meta">' + ui.esc(exam.meta) + '</p>' +
-            '<div class="exam-foot">' +
-              (countdown ? '<span class="chip chip-accent">' + ui.icon('clock') + '<span>' + ui.esc(countdown) + '</span></span>' : '') +
-              '<a class="btn btn-tonal btn-sm" href="' + exam.href + '"><span>' + ui.esc(exam.cta) + '</span>' + ui.icon('arrowRight') + '</a>' +
-            '</div>' +
-          '</div>' +
-        '</article>'
-      );
-    }).join('');
+    var info = ui.examCountdown(raw, year);
+    if (!info) return '';
+    return (
+      '<span class="chip chip-date">' + icon('calendar') +
+        '<span>' + esc(info.dateText) + '</span>' +
+      '</span>'
+    );
   }
 
-  function buildProgress(summary, state) {
-    var quizDone = countState(state.quiz && state.quiz.answers, function (entry) {
-      return entry && entry.ok === true;
-    });
-    var cardsDone = countState(state.cards, function (mark) {
-      return mark === 'know';
-    });
-    var practiceDone = countState(state.practice, function (mark) {
-      return mark === true;
-    });
-    var theoryDone = countState(state.theory, function (mark) {
-      return mark === true;
-    });
-    var pm03Done = countState(state.tasks && state.tasks.pm03, function (mark) {
-      return mark === true;
-    });
-    var mdk02Done = countState(state.tasks && state.tasks.mdk02, function (mark) {
-      return mark === true;
-    });
+  function stepMini(step) {
+    var done = step.done >= step.total && step.total > 0;
+    return (
+      '<span class="exam-step' + (done ? ' is-done' : '') + '">' +
+        '<span class="exam-step-icon" aria-hidden="true">' + icon(done ? 'checkCircle' : step.icon) + '</span>' +
+        '<span class="exam-step-label">' + esc(step.label) + '</span>' +
+        '<span class="exam-step-count">' + step.done + ' / ' + step.total + '</span>' +
+      '</span>'
+    );
+  }
 
-    var rows = [
-      { label: 'Тест A', icon: 'quiz', href: '#/fos-a', done: quizDone, total: summary.fosA.complete },
-      { label: 'Карточки B', icon: 'cards', href: '#/fos-b', done: cardsDone, total: summary.fosB.visible },
-      { label: 'Практика C', icon: 'terminal', href: '#/fos-c', done: practiceDone, total: summary.fosC.total },
-      { label: 'Теория', icon: 'book', href: '#/theory', done: theoryDone, total: summary.theory.total },
-      { label: 'ПМ.03', icon: 'clipboard', href: '#/pm03', done: pm03Done, total: summary.pm03.total },
-      { label: 'МДК 02.02', icon: 'code', href: '#/mdk02', done: mdk02Done, total: summary.mdk02.total }
-    ];
-
-    var totalDone = 0;
-    var totalSteps = 0;
-    var rowsHtml = rows.map(function (row) {
-      var total = Number(row.total) || 0;
-      var done = Math.min(Number(row.done) || 0, total);
-      totalDone += done;
-      totalSteps += total;
-      var percent = total ? (done / total) * 100 : 0;
-      return (
-        '<a class="breakdown-row" href="' + row.href + '">' +
-          '<span class="breakdown-icon">' + ui.icon(row.icon) + '</span>' +
-          '<span class="breakdown-main">' +
-            '<span class="breakdown-top">' +
-              '<span class="breakdown-label">' + ui.esc(row.label) + '</span>' +
-              '<span class="breakdown-count">' + done + ' / ' + total + '</span>' +
-            '</span>' +
-            ui.bar(percent, row.label + ': ' + done + ' из ' + total) +
-          '</span>' +
-          '<span class="breakdown-chev">' + ui.icon('chevronRight') + '</span>' +
-        '</a>'
-      );
-    }).join('');
-
-    var overall = totalSteps ? (totalDone / totalSteps) * 100 : 0;
-    return {
-      rowsHtml: rowsHtml,
-      totalDone: totalDone,
-      totalSteps: totalSteps,
-      overall: overall
-    };
+  function nextRoute(summary, state) {
+    for (var i = 0; i < EXAMS.length; i += 1) {
+      var info = progress.subject(EXAMS[i].key, summary, state);
+      if (info.done < info.total) {
+        for (var j = 0; j < info.steps.length; j += 1) {
+          if (info.steps[j].done < info.steps[j].total) return info.steps[j].href;
+        }
+        return '#/subject/' + EXAMS[i].key;
+      }
+    }
+    return '#/subject/pm03';
   }
 
   App.views.overview = {
-    title: 'Обзор',
+    title: 'Главная',
     nav: 'overview',
     needsSummary: true,
     render: function (root, _data, _param, summary) {
       var state = store.getState();
-      var progress = buildProgress(summary, state);
-      var practicalTotal = summary.pm03.total + summary.mdk02.total;
-      root.innerHTML =
-        '<div class="page">' +
-          '<header class="page-head">' +
-            '<p class="eyebrow">09.02.07 · 22–26 декабря</p>' +
-            '<h1>Подготовка к экзаменам</h1>' +
-            '<p class="lede">Три экзаменационных дня, ' + practicalTotal + ' практических заданий и материалы ФОС МДК 03.02: тест, карточки, разборы и теория. Прогресс сохраняется в браузере.</p>' +
-          '</header>' +
-          '<section class="section" aria-labelledby="schedule-title">' +
-            '<h2 id="schedule-title">Расписание</h2>' +
-            '<div class="exam-grid">' + renderSchedule(summary) + '</div>' +
-          '</section>' +
-          '<div class="overview-grid">' +
-            '<section class="card progress-panel" aria-labelledby="progress-title">' +
-              '<h2 id="progress-title">Общий прогресс</h2>' +
-              '<div class="progress-panel-body">' +
-                ui.ring(progress.overall, 'Общий прогресс: ' + Math.round(progress.overall) + '%') +
-                '<div class="progress-copy">' +
-                  '<p class="progress-big"><strong>' + progress.totalDone + '</strong> из ' + progress.totalSteps + ' ' + ui.plural(progress.totalSteps, 'шага', 'шагов', 'шагов') + '</p>' +
-                  '<p class="progress-note">Шаги — верные ответы теста, карточки «Знаю», разобранные задания и изученные разделы теории.</p>' +
+
+      var totals = { done: 0, total: 0 };
+      var cards = EXAMS.map(function (exam) {
+        var info = progress.subject(exam.key, summary, state);
+        totals.done += info.done;
+        totals.total += info.total;
+        return (
+          '<a class="exam-card accent-' + exam.accent + '" href="#/subject/' + exam.key + '">' +
+            '<div class="exam-card-top">' +
+              '<span class="exam-code">' + icon(exam.icon) + '<span>' + esc(exam.code) + '</span></span>' +
+              countdownBadge(exam.key, summary) +
+            '</div>' +
+            '<div class="exam-card-body">' +
+              '<h2 class="exam-title">' + esc(exam.title) + '</h2>' +
+              '<p class="exam-meta">' + esc(exam.meta) + '</p>' +
+            '</div>' +
+            '<div class="exam-steps">' + info.steps.map(stepMini).join('') + '</div>' +
+            '<div class="exam-card-foot">' +
+              '<div class="exam-progress">' +
+                '<div class="exam-progress-copy">' +
+                  '<span>Готовность</span>' +
+                  '<strong>' + Math.round(info.percent) + '%</strong>' +
                 '</div>' +
+                ui.bar(info.percent, exam.code + ': ' + info.done + ' из ' + info.total) +
               '</div>' +
-            '</section>' +
-            '<section class="card breakdown-panel" aria-labelledby="breakdown-title">' +
-              '<h2 id="breakdown-title">По разделам</h2>' +
-              '<div class="breakdown">' + progress.rowsHtml + '</div>' +
-            '</section>' +
-          '</div>' +
+              '<span class="exam-arrow" aria-hidden="true">' + icon('arrowRight') + '</span>' +
+            '</div>' +
+          '</a>'
+        );
+      }).join('');
+
+      var overall = totals.total ? (totals.done / totals.total) * 100 : 0;
+      var allDone = totals.total > 0 && totals.done >= totals.total;
+
+      root.innerHTML =
+        '<div class="page overview-page">' +
+          '<header class="hero">' +
+            '<div class="hero-copy">' +
+              '<p class="eyebrow">09.02.07 · 22–26 декабря</p>' +
+              '<h1>Готовимся к экзаменам</h1>' +
+              '<p class="lede">Три экзамена и все материалы в одном месте: короткая теория, задания, тест, открытые вопросы и практика. Прогресс сохраняется в браузере.</p>' +
+              '<div class="hero-actions">' +
+                '<a class="btn btn-filled btn-lg" href="' + nextRoute(summary, state) + '">' +
+                  icon(allDone ? 'repeat' : 'play') +
+                  '<span>' + (allDone ? 'Повторить материал' : 'Продолжить подготовку') + '</span>' +
+                  icon('arrowRight') +
+                '</a>' +
+              '</div>' +
+            '</div>' +
+            '<div class="hero-progress card">' +
+              ui.ring(overall, 'Общий прогресс: ' + Math.round(overall) + '%') +
+              '<div class="hero-progress-copy">' +
+                '<p class="hero-progress-title">Общий прогресс</p>' +
+                '<p class="hero-progress-count"><strong>' + totals.done + '</strong> из ' + totals.total + '</p>' +
+                '<p class="hero-progress-note">Верные ответы теста, задания, карточки «Знаю» и изученная теория.</p>' +
+              '</div>' +
+            '</div>' +
+          '</header>' +
+
+          '<section class="section" aria-labelledby="exams-title">' +
+            '<div class="section-head-row">' +
+              '<h2 id="exams-title">Экзамены по порядку</h2>' +
+              '<p class="section-note">Сначала тот, что ближе по дате</p>' +
+            '</div>' +
+            '<div class="exam-cards">' + cards + '</div>' +
+          '</section>' +
+
+          '<section class="card how-card" aria-labelledby="how-title">' +
+            '<span class="how-icon" aria-hidden="true">' + icon('target') + '</span>' +
+            '<div class="how-copy">' +
+              '<h2 id="how-title">Как готовиться</h2>' +
+              '<ol class="guide-steps">' +
+                '<li>Прочитай <strong>теорию</strong> экзамена и отмечай изученные разделы.</li>' +
+                '<li>Разбери <strong>задания и вопросы</strong>: пиши короткий ответ, затем открывай готовый и сравнивай.</li>' +
+                '<li>Ошибочные вопросы прогоняй ещё раз, пока не останется ошибок.</li>' +
+              '</ol>' +
+            '</div>' +
+          '</section>' +
         '</div>';
     }
   };

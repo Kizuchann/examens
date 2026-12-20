@@ -152,32 +152,29 @@
 
       panel.innerHTML =
         '<section class="card quiz-setup" aria-label="Запуск теста">' +
-          '<h2>Выбери режим</h2>' +
+          '<h2>Выбери, что пройти</h2>' +
           '<p class="muted">Вопросы идут одним листом сверху вниз. После выбора варианта сразу видно, верно ответил или нет.</p>' +
           history +
-          '<fieldset class="mode-fieldset">' +
-            '<legend class="visually-hidden">Режим теста</legend>' +
-            '<div class="mode-list">' +
-              '<label class="mode-option">' +
-                '<input type="radio" name="quiz-mode" value="all"' + (selected === 'all' ? ' checked' : '') + '>' +
-                '<span class="mode-body"><span class="mode-title">Все вопросы</span><span class="mode-desc">' + data.quizIds.length + ' вопросов с вариантами ответа</span></span>' +
-              '</label>' +
-              '<label class="mode-option">' +
-                '<input type="radio" name="quiz-mode" value="random"' + (selected === 'random' ? ' checked' : '') + '>' +
-                '<span class="mode-body"><span class="mode-title">10 случайных</span><span class="mode-desc">Случайные вопросы из ' + data.quizIds.length + '</span></span>' +
-              '</label>' +
-              '<label class="mode-option' + (mistakes.length ? '' : ' is-disabled') + '">' +
-                '<input type="radio" name="quiz-mode" value="mistakes"' + (selected === 'mistakes' ? ' checked' : '') + (mistakes.length ? '' : ' disabled') + '>' +
-                '<span class="mode-body"><span class="mode-title">Только ошибки</span><span class="mode-desc">' +
-                  (mistakes.length
-                    ? 'Вопросы, где последний ответ был неверным: ' + mistakes.length
-                    : 'Ошибок нет — сначала пройди тест') +
-                '</span></span>' +
-              '</label>' +
-            '</div>' +
-          '</fieldset>' +
-          '<div class="quiz-setup-foot">' +
-            '<button type="button" class="btn btn-filled" data-action="quiz-start">' + icon('play') + '<span>Начать тест</span></button>' +
+          '<div class="setup-actions">' +
+            '<button type="button" class="mode-card" data-action="quiz-start" data-mode="all">' +
+              '<span class="mode-icon" aria-hidden="true">' + icon('layers') + '</span>' +
+              '<span class="mode-body"><span class="mode-title">Все вопросы</span><span class="mode-desc">' + data.quizIds.length + ' вопросов с вариантами ответа</span></span>' +
+              icon('arrowRight') +
+            '</button>' +
+            '<button type="button" class="mode-card" data-action="quiz-start" data-mode="random">' +
+              '<span class="mode-icon" aria-hidden="true">' + icon('play') + '</span>' +
+              '<span class="mode-body"><span class="mode-title">10 случайных</span><span class="mode-desc">Случайные вопросы из ' + data.quizIds.length + '</span></span>' +
+              icon('arrowRight') +
+            '</button>' +
+            '<button type="button" class="mode-card' + (mistakes.length ? '' : ' is-disabled') + '" data-action="quiz-start" data-mode="mistakes"' + (mistakes.length ? '' : ' disabled') + '>' +
+              '<span class="mode-icon" aria-hidden="true">' + icon('repeat') + '</span>' +
+              '<span class="mode-body"><span class="mode-title">Только ошибки</span><span class="mode-desc">' +
+                (mistakes.length
+                  ? 'Вопросы, где последний ответ был неверным: ' + mistakes.length
+                  : 'Ошибок нет — сначала пройди тест') +
+              '</span></span>' +
+              icon('arrowRight') +
+            '</button>' +
           '</div>' +
         '</section>';
     }
@@ -380,8 +377,7 @@
       if (action === 'a-tab') {
         selectTab(button.getAttribute('data-tab'), false);
       } else if (action === 'quiz-start') {
-        var checkedMode = panel.querySelector('input[name="quiz-mode"]:checked');
-        startQuiz(checkedMode ? checkedMode.value : 'all');
+        startQuiz(button.getAttribute('data-mode') || 'all');
       } else if (action === 'quiz-exit') {
         store.setQuizSession(null);
         renderQuizSetup();
@@ -419,13 +415,6 @@
         startQuiz(current ? current.mode : 'all');
       } else if (action === 'quiz-mistakes') {
         startQuiz('mistakes');
-      }
-    });
-
-    page.addEventListener('change', function (event) {
-      var target = event.target;
-      if (target && target.name === 'quiz-mode') {
-        aState.mode = target.value;
       }
     });
 

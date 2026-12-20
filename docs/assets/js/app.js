@@ -12,16 +12,19 @@
   var mainEl = document.getElementById('main');
   var viewEl = document.getElementById('view');
   var appbarTitle = document.getElementById('appbar-title');
-  var drawer = document.getElementById('nav-drawer');
   var resetDialog = document.getElementById('reset-dialog');
-  var menuBtn = document.getElementById('menu-btn');
 
   var currentCleanup = null;
   var routeToken = 0;
-  var drawerCloseTimer = null;
   var storageWarned = false;
 
   var dates = summary && summary.dates ? summary.dates : {};
+
+  var SUBJECT_META = {
+    pm03: { key: 'pm03', code: 'ПМ.03', short: 'ПМ.03', icon: 'clipboard' },
+    mdk02: { key: 'mdk02', code: 'МДК 02.02', short: 'МДК 02.02', icon: 'code' },
+    fos: { key: 'fos', code: 'МДК 03.02', short: 'МДК 03.02', icon: 'layers' }
+  };
 
   function subjectLabel(code, key) {
     return dates[key] ? code + ' · ' + dates[key] : code;
@@ -31,33 +34,33 @@
     {
       label: null,
       items: [
-        { key: 'overview', href: '#/overview', label: 'Обзор', icon: 'home' }
+        { key: 'overview', href: '#/overview', label: 'Главная', icon: 'home' }
       ]
     },
     {
       label: subjectLabel('ПМ.03', 'pm03'),
+      subject: 'pm03',
       items: [
         { key: 'theory-pm03', href: '#/theory/pm03', label: 'Теория', icon: 'book', count: summary ? summary.theory.pm03 : null },
-        { key: 'pm03', href: '#/pm03', label: 'Задания', icon: 'clipboard', count: summary ? summary.pm03.total : null },
-        { key: 'exam-pm03', href: '#/exam/pm03', label: 'Пробные билеты', icon: 'ticket', count: summary ? summary.tickets.pm03 : null }
+        { key: 'pm03', href: '#/pm03', label: 'Задания', icon: 'clipboard', count: summary ? summary.pm03.total : null }
       ]
     },
     {
       label: subjectLabel('МДК 02.02', 'mdk02'),
+      subject: 'mdk02',
       items: [
         { key: 'theory-mdk02', href: '#/theory/mdk02', label: 'Теория', icon: 'book', count: summary ? summary.theory.mdk02 : null },
-        { key: 'mdk02', href: '#/mdk02', label: 'Задания', icon: 'code', count: summary ? summary.mdk02.total : null },
-        { key: 'exam-mdk02', href: '#/exam/mdk02', label: 'Пробные билеты', icon: 'ticket', count: summary ? summary.tickets.mdk02 : null }
+        { key: 'mdk02', href: '#/mdk02', label: 'Задания', icon: 'code', count: summary ? summary.mdk02.total : null }
       ]
     },
     {
       label: subjectLabel('МДК 03.02', 'fos'),
+      subject: 'fos',
       items: [
         { key: 'theory-fos', href: '#/theory/fos', label: 'Теория', icon: 'book', count: summary ? summary.theory.fos : null },
         { key: 'fos-a', href: '#/fos-a', label: 'Тест', icon: 'quiz', count: summary ? summary.fosA.complete : null },
         { key: 'fos-b', href: '#/fos-b', label: 'Открытые вопросы', icon: 'cards', count: summary ? summary.fosB.visible : null },
-        { key: 'fos-c', href: '#/fos-c', label: 'Практика', icon: 'terminal', count: summary ? summary.fosC.total : null },
-        { key: 'exam-fos', href: '#/exam/fos', label: 'Пробные билеты', icon: 'ticket', count: summary ? summary.tickets.fos : null }
+        { key: 'fos-c', href: '#/fos-c', label: 'Практика', icon: 'terminal', count: summary ? summary.fosC.total : null }
       ]
     },
     {
@@ -68,9 +71,27 @@
     }
   ];
 
+  var BOTTOM_ITEMS = [
+    { key: 'bottom-overview', nav: 'overview', href: '#/overview', label: 'Главная', icon: 'home' },
+    { key: 'bottom-pm03', nav: 'subject-pm03', href: '#/subject/pm03', label: 'ПМ.03', icon: 'clipboard' },
+    { key: 'bottom-mdk02', nav: 'subject-mdk02', href: '#/subject/mdk02', label: 'МДК 02.02', icon: 'code' },
+    { key: 'bottom-fos', nav: 'subject-fos', href: '#/subject/fos', label: 'МДК 03.02', icon: 'layers' }
+  ];
+
   function buildNavHtml() {
     return NAV_GROUPS.map(function (group) {
-      var heading = group.label ? '<p class="nav-group-label">' + esc(group.label) + '</p>' : '';
+      var heading = '';
+      if (group.label) {
+        if (group.subject) {
+          heading =
+            '<a class="nav-group-label nav-group-link" href="#/subject/' + group.subject + '" data-nav="subject-' + group.subject + '">' +
+              '<span>' + esc(group.label) + '</span>' +
+              '<span class="nav-group-chev" aria-hidden="true">' + icon('chevronRight') + '</span>' +
+            '</a>';
+        } else {
+          heading = '<p class="nav-group-label">' + esc(group.label) + '</p>';
+        }
+      }
       var items = group.items.map(function (item) {
         var count = item.count != null ? '<span class="nav-count">' + item.count + '</span>' : '';
         return (
@@ -85,9 +106,38 @@
     }).join('');
   }
 
+  function buildBottomNavHtml() {
+    return BOTTOM_ITEMS.map(function (item) {
+      return (
+        '<a class="bottom-nav-item" href="' + item.href + '" data-bottom="' + item.nav + '">' +
+          '<span class="bottom-nav-icon" aria-hidden="true">' + icon(item.icon) + '</span>' +
+          '<span class="bottom-nav-label">' + esc(item.label) + '</span>' +
+        '</a>'
+      );
+    }).join('');
+  }
+
+  function subjectFromNav(navKey) {
+    if (!navKey) return '';
+    if (navKey.indexOf('subject-') === 0) return navKey.slice(8);
+    if (navKey.indexOf('theory-') === 0) return navKey.slice(7);
+    if (navKey === 'pm03') return 'pm03';
+    if (navKey === 'mdk02') return 'mdk02';
+    if (navKey.indexOf('fos-') === 0) return 'fos';
+    return '';
+  }
+
   function setActiveNav(key) {
     document.querySelectorAll('[data-nav]').forEach(function (link) {
       var active = link.getAttribute('data-nav') === key;
+      link.classList.toggle('is-active', active);
+      if (active) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    });
+    var subject = subjectFromNav(key);
+    var bottomKey = key === 'overview' ? 'overview' : (subject ? 'subject-' + subject : '');
+    document.querySelectorAll('[data-bottom]').forEach(function (link) {
+      var active = link.getAttribute('data-bottom') === bottomKey;
       link.classList.toggle('is-active', active);
       if (active) link.setAttribute('aria-current', 'page');
       else link.removeAttribute('aria-current');
@@ -99,54 +149,14 @@
     root.dataset.theme = resolved;
     root.style.colorScheme = resolved;
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0d1413' : '#f2f9f7');
+    if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0b0f17' : '#f5f7fb');
     document.querySelectorAll('[data-theme-choice]').forEach(function (button) {
       button.setAttribute('aria-pressed', button.getAttribute('data-theme-choice') === preference ? 'true' : 'false');
     });
   }
 
-  function openDrawer() {
-    if (!drawer || drawer.open) return;
-    if (drawerCloseTimer) {
-      window.clearTimeout(drawerCloseTimer);
-      drawerCloseTimer = null;
-    }
-    drawer.classList.remove('is-closing');
-    if (typeof drawer.showModal === 'function') drawer.showModal();
-    else drawer.setAttribute('open', '');
-    menuBtn.setAttribute('aria-expanded', 'true');
-    document.body.classList.add('drawer-open');
-  }
-
-  function closeDrawerNow() {
-    if (!drawer) return;
-    if (drawerCloseTimer) {
-      window.clearTimeout(drawerCloseTimer);
-      drawerCloseTimer = null;
-    }
-    drawer.classList.remove('is-closing');
-    if (drawer.open) drawer.close();
-    if (typeof drawer.removeAttribute === 'function' && !drawer.open) drawer.removeAttribute('open');
-    menuBtn.setAttribute('aria-expanded', 'false');
-    document.body.classList.remove('drawer-open');
-  }
-
-  function closeDrawerAnimated() {
-    if (!drawer || !drawer.open) return;
-    if (ui.prefersReducedMotion()) {
-      closeDrawerNow();
-      return;
-    }
-    drawer.classList.add('is-closing');
-    drawerCloseTimer = window.setTimeout(function () {
-      drawerCloseTimer = null;
-      closeDrawerNow();
-    }, 180);
-  }
-
   function openResetDialog() {
     if (!resetDialog) return;
-    closeDrawerNow();
     if (typeof resetDialog.showModal === 'function') {
       resetDialog.returnValue = '';
       resetDialog.showModal();
@@ -230,15 +240,36 @@
     return { name: name, param: param };
   }
 
+  function resolveNav(route, view) {
+    if (!view) return '';
+    if (route.name === 'theory' || route.name === 'subject') {
+      var part = route.param ? route.param.split('/')[0] : '';
+      if (part && SUBJECT_META[part]) {
+        return route.name === 'subject' ? 'subject-' + part : 'theory-' + part;
+      }
+      return '';
+    }
+    return view.nav || route.name;
+  }
+
+  function resolveTitle(route, view) {
+    if (!view) return 'Раздел не найден';
+    if (route.name === 'subject') {
+      var key = route.param ? route.param.split('/')[0] : '';
+      if (SUBJECT_META[key]) return SUBJECT_META[key].short;
+    }
+    return view.title;
+  }
+
   function renderNotFound(route) {
     viewEl.innerHTML =
       '<div class="page">' +
         '<header class="page-head">' +
           '<p class="eyebrow">Ошибка</p>' +
           '<h1>Раздел не найден</h1>' +
-          '<p class="lede">Адрес «' + esc(route.name) + '» не соответствует ни одному разделу. Разделы перечислены в меню.</p>' +
+          '<p class="lede">Адрес «' + esc(route.name) + '» не соответствует ни одному разделу.</p>' +
         '</header>' +
-        '<a class="btn btn-tonal" href="#/overview">' + icon('home') + '<span>На главную</span></a>' +
+        '<a class="btn btn-filled" href="#/overview">' + icon('home') + '<span>На главную</span></a>' +
       '</div>';
   }
 
@@ -254,7 +285,6 @@
           '<span class="state-icon" aria-hidden="true">' + icon('alert') + '</span>' +
           '<h2>Данные недоступны</h2>' +
           '<p>' + esc(message) + '</p>' +
-          '<p class="muted">Файлы в <code>assets/data</code> должны лежать рядом с <code>index.html</code>.</p>' +
           '<button type="button" class="btn btn-filled" data-action="route-retry">' + icon('repeat') + '<span>Повторить</span></button>' +
         '</div>' +
       '</div>';
@@ -277,19 +307,13 @@
       }
       currentCleanup = null;
     }
-    closeDrawerNow();
 
     var route = parseRoute();
     var view = App.views[route.name];
-    var title = view ? view.title : 'Раздел не найден';
-    document.title = title + ' · Подготовка к экзаменам';
+    var title = resolveTitle(route, view);
+    document.title = title + ' · Подготовка к экзаменам 09.02.07';
     appbarTitle.textContent = title;
-    var activeNav = view ? view.nav || route.name : '';
-    if (view && (route.name === 'exam' || route.name === 'theory')) {
-      var subjectPart = route.param ? route.param.split('/')[0] : '';
-      activeNav = subjectPart ? (route.name === 'exam' ? 'exam-' : 'theory-') + subjectPart : '';
-    }
-    setActiveNav(activeNav);
+    setActiveNav(resolveNav(route, view));
 
     if (!isInitial) window.scrollTo(0, 0);
 
@@ -342,30 +366,6 @@
     }
   });
 
-  if (menuBtn) {
-    menuBtn.addEventListener('click', function () {
-      if (drawer && drawer.open) closeDrawerAnimated();
-      else openDrawer();
-    });
-  }
-
-  if (drawer) {
-    drawer.addEventListener('cancel', function (event) {
-      event.preventDefault();
-      closeDrawerAnimated();
-    });
-    drawer.addEventListener('click', function (event) {
-      if (event.target === drawer) {
-        closeDrawerAnimated();
-        return;
-      }
-      if (!event.target.closest) return;
-      if (event.target.closest('[data-drawer-close]') || event.target.closest('a[href^="#/"]')) {
-        closeDrawerNow();
-      }
-    });
-  }
-
   if (resetDialog) {
     resetDialog.addEventListener('click', function (event) {
       if (event.target === resetDialog) resetDialog.close('cancel');
@@ -393,11 +393,10 @@
   });
 
   function init() {
-    var navHtml = buildNavHtml();
     var sidebarNav = document.getElementById('sidebar-nav');
-    var drawerNav = document.getElementById('drawer-nav');
-    if (sidebarNav) sidebarNav.innerHTML = navHtml;
-    if (drawerNav) drawerNav.innerHTML = navHtml;
+    var bottomNav = document.getElementById('bottom-nav');
+    if (sidebarNav) sidebarNav.innerHTML = buildNavHtml();
+    if (bottomNav) bottomNav.innerHTML = buildBottomNavHtml();
 
     applyTheme(store.getState().theme);
     store.onUnavailable(showStorageWarning);

@@ -261,6 +261,115 @@
     persist();
   }
 
+  function countTrue(map) {
+    if (!isObject(map)) return 0;
+    return Object.keys(map).filter(function (key) {
+      return map[key] === true;
+    }).length;
+  }
+
+  function countKnow(map) {
+    if (!isObject(map)) return 0;
+    return Object.keys(map).filter(function (key) {
+      return map[key] === 'know';
+    }).length;
+  }
+
+  function countPrefix(map, prefix) {
+    if (!isObject(map)) return 0;
+    return Object.keys(map).filter(function (key) {
+      return map[key] === true && key.indexOf(prefix) === 0;
+    }).length;
+  }
+
+  function countQuizOk() {
+    if (!isObject(state.quiz.answers)) return 0;
+    return Object.keys(state.quiz.answers).filter(function (key) {
+      var entry = state.quiz.answers[key];
+      return entry && entry.ok === true;
+    }).length;
+  }
+
+  function subjectProgress(subjectKey, summary, currentState) {
+    var st = currentState || state;
+    var s = summary || {};
+    var steps = [];
+    if (subjectKey === 'pm03') {
+      steps = [
+        {
+          key: 'theory', label: 'Теория', icon: 'book', href: '#/theory/pm03',
+          desc: 'Короткие конспекты по темам заданий',
+          done: Math.min(countPrefix(st.theory, 'pm03-t'), s.theory ? s.theory.pm03 : 0),
+          total: s.theory ? s.theory.pm03 : 0
+        },
+        {
+          key: 'tasks', label: 'Задания', icon: 'clipboard', href: '#/pm03',
+          desc: 'Практические задания с короткими ответами для бланка',
+          done: Math.min(countTrue(st.tasks && st.tasks.pm03), s.pm03 ? s.pm03.total : 0),
+          total: s.pm03 ? s.pm03.total : 0
+        }
+      ];
+    } else if (subjectKey === 'mdk02') {
+      steps = [
+        {
+          key: 'theory', label: 'Теория', icon: 'book', href: '#/theory/mdk02',
+          desc: 'Короткие конспекты по темам заданий',
+          done: Math.min(countPrefix(st.theory, 'mdk02-t'), s.theory ? s.theory.mdk02 : 0),
+          total: s.theory ? s.theory.mdk02 : 0
+        },
+        {
+          key: 'tasks', label: 'Задания', icon: 'code', href: '#/mdk02',
+          desc: 'Практические задания с короткими ответами для бланка',
+          done: Math.min(countTrue(st.tasks && st.tasks.mdk02), s.mdk02 ? s.mdk02.total : 0),
+          total: s.mdk02 ? s.mdk02.total : 0
+        }
+      ];
+    } else if (subjectKey === 'fos') {
+      steps = [
+        {
+          key: 'theory', label: 'Теория', icon: 'book', href: '#/theory/fos',
+          desc: '7 коротких разделов по темам ФОС',
+          done: Math.min(countPrefix(st.theory, 'fos-t'), s.theory ? s.theory.fos : 0),
+          total: s.theory ? s.theory.fos : 0
+        },
+        {
+          key: 'test', label: 'Тест', icon: 'quiz', href: '#/fos-a',
+          desc: 'Вопросы с выбором ответа · проверка сразу',
+          done: Math.min(countQuizOk(), s.fosA ? s.fosA.complete : 0),
+          total: s.fosA ? s.fosA.complete : 0
+        },
+        {
+          key: 'cards', label: 'Открытые вопросы', icon: 'cards', href: '#/fos-b',
+          desc: 'Вопросы с готовыми ответами · отметки «Знаю» и «Повторить»',
+          done: Math.min(countKnow(st.cards), s.fosB ? s.fosB.visible : 0),
+          total: s.fosB ? s.fosB.visible : 0
+        },
+        {
+          key: 'practice', label: 'Практика', icon: 'terminal', href: '#/fos-c',
+          desc: 'Практические задания с разборами',
+          done: Math.min(countTrue(st.practice), s.fosC ? s.fosC.total : 0),
+          total: s.fosC ? s.fosC.total : 0
+        }
+      ];
+    }
+    var done = 0;
+    var total = 0;
+    steps.forEach(function (step) {
+      done += step.done;
+      total += step.total;
+    });
+    return {
+      steps: steps,
+      done: done,
+      total: total,
+      percent: total ? (done / total) * 100 : 0
+    };
+  }
+
+  App.progress = {
+    subject: subjectProgress
+  };
+
   App.store = {
     getState: getState,
     isPersistent: isPersistent,
