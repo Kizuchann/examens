@@ -344,13 +344,13 @@
             (question.answerNote ? ' <span class="muted">' + esc(question.answerNote) + '</span>' : '') +
           '</p>';
         return (
-          '<details class="q-card' + (question.complete ? '' : ' is-partial') + '">' +
-            '<summary class="q-summary">' +
+          '<div class="q-card' + (question.complete ? '' : ' is-partial') + '" open>' +
+            '<div class="q-summary">' +
               '<span class="num-badge">' + question.id + '</span>' +
               '<span class="q-title">' + esc(summaryText) + '</span>' +
               answerChip +
               '<span class="q-chev" aria-hidden="true">' + icon('chevronRight') + '</span>' +
-            '</summary>' +
+            '</div>' +
             '<div class="q-body">' +
               (question.textHtml ? '<div class="q-text">' + question.textHtml + '</div>' : '') +
               noteHtml +
@@ -359,7 +359,7 @@
                 (question.explanationHtml ? '<div class="prose prose-compact">' + question.explanationHtml + '</div>' : '') +
               '</div>' +
             '</div>' +
-          '</details>'
+          '</div>'
         );
       }).join('');
 

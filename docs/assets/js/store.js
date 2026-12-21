@@ -42,7 +42,7 @@
   function sanitizeSession(raw) {
     if (!isObject(raw)) return null;
     if (QUIZ_MODES.indexOf(raw.mode) === -1) return null;
-    if (!Array.isArray(raw.ids) || raw.ids.length === 0 || raw.ids.length > 30) return null;
+    if (!Array.isArray(raw.ids) || raw.ids.length === 0 || raw.ids.length > 80) return null;
     var ids = [];
     var seen = {};
     for (var i = 0; i < raw.ids.length; i += 1) {

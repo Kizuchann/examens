@@ -132,15 +132,15 @@
         '<div class="progress-strip-copy"><span class="progress-strip-label">Изучено</span><strong class="progress-strip-value" data-t-summary>' + readCount + ' из ' + items.length + '</strong></div>' +
         '<div data-t-bar>' + ui.bar(items.length ? (readCount / items.length) * 100 : 0, 'Изучено разделов: ' + readCount + ' из ' + items.length) + '</div>' +
       '</section>' +
-      '<details class="toc-mobile card">' +
-        '<summary class="toc-mobile-summary">' +
+      '<div class="toc-mobile card" open>' +
+        '<div class="toc-mobile-summary">' +
           icon('list') +
           '<span class="toc-mobile-title">Содержание</span>' +
           '<span class="toc-mobile-meta">' + readCount + ' из ' + items.length + '</span>' +
           icon('chevronRight', 'chev') +
-        '</summary>' +
+        '</div>' +
         '<div class="toc-mobile-list">' + tocHtml + '</div>' +
-      '</details>' +
+      '</div>' +
       '<div class="theory-layout">' +
         '<nav class="toc" aria-label="Содержание курса">' + tocHtml + '</nav>' +
         '<div class="theory-sections">' + sectionsHtml + '</div>' +
