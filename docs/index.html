@@ -184,7 +184,7 @@
   <script>
     if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('sw.js?v=28', { updateViaCache: 'none' }).catch(function () { /* офлайн-кэш не обязателен */ });
+        navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(function () { /* офлайн-кэш не обязателен */ });
       });
     }
   </script>
