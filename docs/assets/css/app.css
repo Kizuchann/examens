@@ -3079,7 +3079,6 @@ body[data-nav-dir='prev'] .page {
   line-height: 1.65;
   min-width: 0;
   overflow-wrap: anywhere;
-  overflow-x: auto;
 }
 
 .prose-compact {
