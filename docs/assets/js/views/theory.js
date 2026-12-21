@@ -92,14 +92,6 @@
       );
     }).join('');
 
-    function readButton(read) {
-      return (
-        '<button type="button" class="read-chip' + (read ? ' is-read' : '') + '" data-action="t-read" aria-pressed="' + (read ? 'true' : 'false') + '" aria-label="' + (read ? 'Изучено' : 'Отметить изученным') + '" title="' + (read ? 'Изучено' : 'Отметить изученным') + '">' +
-          icon('checkCircle') +
-        '</button>'
-      );
-    }
-
     var sectionsHtml = items.map(function (section, index) {
       var read = state.theory[section.id] === true;
       var target = section.num === targetNum;
@@ -111,12 +103,12 @@
             '<div class="section-head-copy">' +
               '<span class="num-badge" aria-hidden="true">' + section.num + '</span>' +
               '<h2>' + esc(displayTitle(section)) + '</h2>' +
+              (Array.isArray(section.tickets) && section.tickets.length ? '<p class="tickets-line">Билеты: ' + section.tickets.map(function(n){return (subjectKey==='pm03'?'ПМ.03':subjectKey==='mdk02'?'МДК 02.02':'ФОС')+' №'+n;}).join(', ') + '</p>' : '') +
             '</div>' +
-            readButton(read) +
+            ui.readButton(read) +
           '</div>' +
           '<div class="prose">' + section.bodyHtml + '</div>' +
           '<div class="section-foot">' +
-            readButton(read) +
             (nextSection
               ? '<a class="section-next" href="#/theory/' + subjectKey + '/' + nextSection.num + '" data-section-next="' + nextSection.num + '">' +
                   '<span>Следующий раздел</span>' + icon('arrowRight') +

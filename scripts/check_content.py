@@ -294,6 +294,82 @@ if fos_a:
         if not q.get("options"):
             fail(f"fos-a #{q['id']}: пустые options")
 
+# --- v4 new checks (§6) ---
+
+import html as _html
+
+def _text(h):
+    return re.sub(r"\s+", " ", _html.unescape(re.sub(r"<[^>]+>", " ", h or ""))).strip()
+
+CE_RE = re.compile(r"Частая ошибка[:.]?\s*(.{5,200})")
+WHAT_RE = re.compile(r"Что просят[:.]?\s*(.{5,200})")
+
+# 1. "Частая ошибка" не может повторяться: максимум 2 раза на корпус
+phrases = {}
+for n in ("pm03", "mdk02"):
+    for t in data.get(n, {}).get("items", []):
+        m = CE_RE.search(_text(t.get("solutionHtml", "")))
+        if not m:
+            fail(f'{n} #{t.get("id")}: нет «Частая ошибка»')
+            continue
+        phrases.setdefault(m.group(1).strip().lower(), []).append(t.get("id"))
+for phrase, ids in phrases.items():
+    if len(ids) > 2:
+        fail(f'«Частая ошибка» повторена {len(ids)} раз: {phrase[:60]}…')
+
+# 2. "Что просят" — не копия названия задания
+for n in ("pm03", "mdk02"):
+    for t in data.get(n, {}).get("items", []):
+        m = WHAT_RE.search(_text(t.get("solutionHtml", "")))
+        if not m:
+            fail(f'{n} #{t.get("id")}: нет «Что просят»')
+        elif (t.get("title") or "")[:18].lower() in m.group(1).lower():
+            fail(f'{n} #{t.get("id")}: «Что просят» повторяет название задания')
+
+# 3. Структура: минимум три шага
+for n in ("pm03", "mdk02"):
+    for t in data.get(n, {}).get("items", []):
+        html = t.get("solutionHtml", "") or ""
+        if html.count("<li") < 3 and "<ol" not in html:
+            fail(f'{n} #{t.get("id")}: меньше трёх шагов в ответе')
+
+# 4. tickets: поле + покрытие
+if theory:
+    for subj in ("fos", "pm03", "mdk02"):
+        for s in theory.get(subj, {}).get("sections", []):
+            tickets = s.get("tickets")
+            if not isinstance(tickets, list) or len(tickets) < 1:
+                fail(f'theory {s.get("id")}: нет поля tickets')
+    # coverage
+    expected = {
+        "pm03": set(range(1, 31)),
+        "mdk02": set(x["id"] for x in data.get("mdk02", {}).get("items", [])),
+        "fos": set(x["id"] for x in data.get("fos-b", {}).get("items", [])),
+    }
+    for subj in ("fos", "pm03", "mdk02"):
+        covered = set()
+        for s in theory.get(subj, {}).get("sections", []):
+            covered.update(s.get("tickets") or [])
+        missing = expected[subj] - covered
+        if missing:
+            fail(f'theory {subj}: не покрыты билеты {sorted(missing)}')
+
+# 5. Одна кнопка отметки на раздел
+theory_render = (DOCS / "assets" / "js" / "views" / "theory.js").read_text(encoding="utf-8") if (DOCS / "assets" / "js" / "views" / "theory.js").exists() else ""
+if theory_render.count("readButton(") != 1:
+    fail("readButton() вызывается больше одного раза на раздел")
+
+# 6. Протокол проверки — не заглушка
+ar = DOCS / "answer-review.md"
+if ar.exists():
+    notes = [row.split("|")[-2].strip() for row in ar.read_text(encoding="utf-8").splitlines()
+             if row.startswith("| ") and "---" not in row]
+    if len(notes) < 100:
+        fail("answer-review.md: меньше 100 строк")
+    repeats = {n for n in notes if notes.count(n) > 3}
+    if repeats:
+        fail(f"answer-review.md: одинаковая заметка {len(repeats)} раз — проверка не проводилась")
+
 # report
 for w in warnings:
     print("WARN:", w)

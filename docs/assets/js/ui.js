@@ -308,6 +308,14 @@
     });
   }
 
+  function readButton(read) {
+    return (
+      '<button type="button" class="read-chip' + (read ? ' is-read' : '') + '" data-action="t-read" aria-pressed="' + (read ? 'true' : 'false') + '" aria-label="' + (read ? 'Изучено' : 'Отметить изученным') + '" title="' + (read ? 'Изучено' : 'Отметить изученным') + '">' +
+        icon('checkCircle') +
+      '</button>'
+    );
+  }
+
   App.ui = {
     esc: esc,
     noteField: noteField,
@@ -328,6 +336,7 @@
     examDateShort: examDateShort,
     prefersReducedMotion: prefersReducedMotion,
     skeleton: skeleton,
-    emptyState: emptyState
+    emptyState: emptyState,
+    readButton: readButton
   };
 })();
