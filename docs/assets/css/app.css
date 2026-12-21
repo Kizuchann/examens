@@ -3668,7 +3668,7 @@ body[data-nav-dir='prev'] .page {
 .toasts {
   position: fixed;
   left: 50%;
-  bottom: 22px;
+  bottom: 80px;
   z-index: 80;
   width: max-content;
   max-width: calc(100vw - 28px);
