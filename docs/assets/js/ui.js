@@ -41,11 +41,28 @@
   };
 
   function parseExamDate(text, year) {
-    var match = /^(\d{1,2})\s+([а-яё]+)(?:,\s*(\d{1,2}):(\d{2}))?$/i.exec((text || '').trim());
+    var t = String(text || '').trim();
+    if (/^\d{4}-/.test(t)) {
+      var iso = new Date(t);
+      if (!isNaN(iso.getTime())) return iso;
+    }
+    var match = /^(\d{1,2})\s+([а-яё]+)(?:,\s*(\d{1,2}):(\d{2}))?$/i.exec(t);
     if (!match) return null;
     var month = MONTHS[match[2].toLowerCase()];
     if (month == null) return null;
     return new Date(year, month, Number(match[1]), match[3] ? Number(match[3]) : 0, match[4] ? Number(match[4]) : 0);
+  }
+
+  var MONTH_NAMES_GEN = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+  function formatExamDate(text) {
+    var t = String(text || '').trim();
+    if (!t) return '';
+    var m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/.exec(t);
+    if (m) {
+      var mi = Number(m[2]) - 1;
+      return Number(m[3]) + ' ' + (MONTH_NAMES_GEN[mi] || m[2]) + ', ' + m[4] + ':' + m[5];
+    }
+    return t;
   }
 
   function examCountdown(text, year) {
@@ -71,7 +88,7 @@
       target: target,
       kind: kind,
       text: label,
-      dateText: String(text || '').trim(),
+      dateText: formatExamDate(text),
       day: String(target.getDate()),
       month: String(text || '').split(',')[0].trim().split(/\s+/).slice(1).join(' '),
       time: ('0' + target.getHours()).slice(-2) + ':' + ('0' + target.getMinutes()).slice(-2)
@@ -291,6 +308,7 @@
     announce: announce,
     resolveTheme: resolveTheme,
     examCountdown: examCountdown,
+    formatExamDate: formatExamDate,
     prefersReducedMotion: prefersReducedMotion,
     skeleton: skeleton,
     emptyState: emptyState

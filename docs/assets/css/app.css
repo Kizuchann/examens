@@ -558,8 +558,8 @@ button.appbar-menu {
 .theme-btn {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
+  width: 44px;
+  height: 44px;
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -1705,7 +1705,7 @@ body[data-nav-dir='prev'] .page {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  min-height: 38px;
+  min-height: 44px;
   padding: 8px 16px;
   border: 0;
   border-radius: 999px;
@@ -4098,4 +4098,16 @@ summary {
     animation-iteration-count: 1 !important;
     transition-duration: .01ms !important;
   }
+}
+
+/* Печать */
+@media print {
+  .sidebar, .app-bar, .bottom-nav, .toc, .appbar-menu, .appbar-search, .theme-switch,
+  .copy-btn, .icon-btn, button, .modal, .toasts { display: none !important; }
+  .app-shell, .app-main { display: block !important; }
+  .page, .view { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+  body { font-size: 11pt; background: #fff !important; color: #000 !important; }
+  .card, .theory-section { break-inside: avoid; }
+  a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.85em; }
+  .code-block { break-inside: avoid; }
 }

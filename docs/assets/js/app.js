@@ -70,7 +70,7 @@
       items: [
         { key: 'theory-fos', href: '#/theory/fos', label: 'Теория', icon: 'book', count: summary ? summary.theory.fos : null },
         { key: 'fos-a', href: '#/fos-a', label: 'Тест', icon: 'quiz', count: summary ? summary.fosA.complete : null },
-        { key: 'fos-b', href: '#/fos-b', label: 'Открытые вопросы (с ответами)', icon: 'cards', count: summary ? summary.fosB.visible : null },
+        { key: 'fos-b', href: '#/fos-b', label: 'Открытые вопросы', icon: 'cards', count: summary ? summary.fosB.visible : null },
         { key: 'fos-c', href: '#/fos-c', label: 'Практика', icon: 'terminal', count: summary ? summary.fosC.total : null }
       ]
     },
@@ -229,6 +229,7 @@
     var done = function () {
       button.classList.add('is-copied');
       if (label) label.textContent = 'Скопировано';
+      ui.toast('Скопировано');
       ui.announce('Код скопирован в буфер обмена');
       window.setTimeout(resetButton, 1800);
     };

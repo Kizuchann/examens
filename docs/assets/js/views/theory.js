@@ -134,7 +134,8 @@
       '<header class="page-head">' +
         '<p class="eyebrow">' + esc(subject.code) + (date ? ' · экзамен ' + esc(date) : '') + '</p>' +
         '<h1>' + esc(subject.title) + '</h1>' +
-        '<p class="lede">' + items.length + ' ' + ui.plural(items.length, 'раздел', 'раздела', 'разделов') + ' теории. Коротко и по делу: определения, формулы, примеры.</p>' +
+        '<p class="lede">' + items.length + ' ' + ui.plural(items.length, 'раздел', 'раздела', 'разделов') + ' теории. Определения, формулы, разбор типовых ошибок.</p>' +
+        '<button type="button" class="btn btn-outlined print-btn" onclick="window.print()">Печать раздела</button>' +
       '</header>' +
       '<section class="card progress-strip" aria-label="Прогресс по теории">' +
         '<div class="progress-strip-copy"><span class="progress-strip-label">Изучено</span><strong class="progress-strip-value" data-t-summary>' + readCount + ' из ' + items.length + '</strong></div>' +
