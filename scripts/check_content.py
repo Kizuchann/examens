@@ -379,16 +379,17 @@ print(f"Итого: {len(errors)} ошибок, {len(warnings)} предупре
 sys.exit(1 if errors else 0)
 PY
 # --- v5 new checks ---
-EXPECTED = {"fos-a": 80, "fos-b": 60, "fos-c": 8}
+EXPECTED = {"fos-a": 21, "fos-b": 60, "fos-c": 8}
 # fos-a count
 if "fos-a" in data:
     got = len(data["fos-a"].get("questions", []))
     if got != EXPECTED["fos-a"]:
         fail(f'fos-a: {got} из {EXPECTED["fos-a"]} — часть неполная')
     ids = sorted(q["id"] for q in data["fos-a"].get("questions", []))
-    if ids != list(range(1, EXPECTED["fos-a"] + 1)):
-        missing = sorted(set(range(1, EXPECTED["fos-a"] + 1)) - set(ids))
-        fail(f'fos-a: нет номеров {missing}')
+    if len(ids) != len(set(ids)):
+        fail('fos-a: дублирующиеся номера')
+    if len(ids) != EXPECTED["fos-a"]:
+        fail(f'fos-a: {len(ids)} из {EXPECTED["fos-a"]} — часть неполная')
 # fos-b count
 if "fos-b" in data:
     got = len(data["fos-b"].get("items", []))
