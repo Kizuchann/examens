@@ -132,8 +132,8 @@
         '<div class="progress-strip-copy"><span class="progress-strip-label">Изучено</span><strong class="progress-strip-value" data-t-summary>' + readCount + ' из ' + items.length + '</strong></div>' +
         '<div data-t-bar>' + ui.bar(items.length ? (readCount / items.length) * 100 : 0, 'Изучено разделов: ' + readCount + ' из ' + items.length) + '</div>' +
       '</section>' +
-      '<div class="toc-mobile card" open>' +
-        '<div class="toc-mobile-summary">' +
+      '<div class="toc-mobile card">' +
+        '<div class="toc-mobile-summary" data-action="toc-toggle">' +
           icon('list') +
           '<span class="toc-mobile-title">Содержание</span>' +
           '<span class="toc-mobile-meta">' + readCount + ' из ' + items.length + '</span>' +
@@ -179,6 +179,12 @@
     });
 
     page.addEventListener('click', function (event) {
+      var tocToggle = event.target.closest('[data-action="toc-toggle"]');
+      if (tocToggle && page.contains(tocToggle)) {
+        var tocMobile = tocToggle.closest('.toc-mobile');
+        if (tocMobile) tocMobile.classList.toggle('is-open');
+        return;
+      }
       var tocLink = event.target.closest('.toc-link');
       if (tocLink && page.contains(tocLink)) {
         event.preventDefault();

@@ -344,8 +344,8 @@
             (question.answerNote ? ' <span class="muted">' + esc(question.answerNote) + '</span>' : '') +
           '</p>';
         return (
-          '<div class="q-card' + (question.complete ? '' : ' is-partial') + '" open>' +
-            '<div class="q-summary">' +
+          '<div class="q-card' + (question.complete ? '' : ' is-partial') + '">' +
+            '<div class="q-summary" data-action="q-toggle">' +
               '<span class="num-badge">' + question.id + '</span>' +
               '<span class="q-title">' + esc(summaryText) + '</span>' +
               answerChip +
@@ -374,7 +374,10 @@
       var button = event.target.closest('[data-action]');
       if (!button || !page.contains(button)) return;
       var action = button.getAttribute('data-action');
-      if (action === 'a-tab') {
+      if (action === 'q-toggle') {
+        var card = button.closest('.q-card');
+        if (card) card.classList.toggle('is-open');
+      } else if (action === 'a-tab') {
         selectTab(button.getAttribute('data-tab'), false);
       } else if (action === 'quiz-start') {
         startQuiz(button.getAttribute('data-mode') || 'all');
