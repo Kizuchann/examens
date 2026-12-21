@@ -522,9 +522,11 @@
       copyCode(actionEl);
     } else if (action === 'onboard-done') {
       try { window.localStorage.setItem('onboarded', '1'); } catch (e) {}
-      var btn = actionEl;
-      var section = btn && btn.closest ? btn.closest('.onboarding-card') : null;
-      if (section) section.remove();
+      var dlg = document.getElementById('onboarding-dialog');
+      if (dlg && dlg.open) dlg.close();
+    } else if (action === 'onboard-show') {
+      var dlg2 = document.getElementById('onboarding-dialog');
+      if (dlg2) { try { dlg2.showModal(); } catch (e) { dlg2.setAttribute('open',''); } }
     } else if (action === 'open-search') {
       if (window.location.hash === '#/search') {
         var searchInput = document.getElementById('site-search');
@@ -581,7 +583,15 @@
     else if (darkQuery.addListener) darkQuery.addListener(onSystemThemeChange);
   }
 
+  function maybeShowOnboarding() {
+    var done = false;
+    try { done = window.localStorage.getItem('onboarded') === '1'; } catch (e) {}
+    if (done) return;
+    var dlg = document.getElementById('onboarding-dialog');
+    if (dlg) { setTimeout(function(){ try { dlg.showModal(); } catch(e){ dlg.setAttribute('open',''); } }, 300); }
+  }
   window.addEventListener('hashchange', function () { renderRoute(false); });
+  maybeShowOnboarding();
   var deferredInstall = null;
   window.addEventListener('beforeinstallprompt', function (event) {
     event.preventDefault();

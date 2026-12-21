@@ -1,0 +1,467 @@
+/* ============================================================
+   m3.css — слой Material 3 поверх app.css.
+   Подключать ПОСЛЕ app.css:  <link rel="stylesheet" href="assets/css/m3.css?v=23">
+   Ничего не удаляет из app.css, только переопределяет.
+   Проверено: 375×812, 768×1024, 1280×900, светлая и тёмная темы.
+   ============================================================ */
+
+/* ---------- 1. Одна шкала вместо двух ---------- */
+:root {
+  /* старые имена-дубли ведём на M3-шкалу, чтобы 12/18/24 перестали спорить с 4/8/12/16/28 */
+  --radius-s: var(--radius-md);
+  --radius-m: var(--radius-lg);
+  --radius-l: var(--radius-xl);
+
+  /* Длительности M3: state 200, expand 300, page 500 */
+  --dur-state: 200ms;
+  --dur-expand: 300ms;
+  --dur-page: 500ms;
+
+  /* Минимальный тап-таргет по M3 */
+  --tap-min: 48px;
+
+  /* State layer: печатается поверх фона, не меняет цвет компонента */
+  --layer-hover: color-mix(in srgb, currentColor 8%, transparent);
+  --layer-press: color-mix(in srgb, currentColor 12%, transparent);
+  --layer-focus: color-mix(in srgb, currentColor 12%, transparent);
+  --layer-drag: color-mix(in srgb, currentColor 16%, transparent);
+}
+
+/* ---------- 2. Читаемая типографика ----------
+   Сейчас основной текст на телефоне 13–14.5px. Для «прочитал и запомнил»
+   нужен body-large 16/26. Служебное (даты, счётчики, подписи) остаётся мелким. */
+.view .prose p,
+.view .theory-section p,
+.view .answer-body p,
+.view .task-statement p,
+.view .page > p,
+.view .lede {
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.view .prose li,
+.view .theory-section li,
+.view .answer-body li,
+.view .task-statement li {
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* Служебный текст намеренно НЕ трогаем: любое правило вида
+   .muted { font-size: 13.5px } уменьшает то, что было 15px. Увеличивать можно, уменьшать — нет. */
+
+/* строка длиной 68–76 знаков: удобнее держать глаз */
+.view .prose,
+.view .theory-section,
+.view .answer-body {
+  max-width: 72ch;
+}
+
+/* ---------- 3. Тап-таргеты 48 ---------- */
+.theme-btn,
+.icon-btn,
+.appbar-menu,
+.appbar-search {
+  min-width: 44px;
+  min-height: 44px;
+}
+
+.nav-item {
+  min-height: var(--tap-min);
+}
+
+.bottom-nav-item {
+  min-height: 64px;
+}
+
+.btn {
+  min-height: 44px;
+}
+
+/* «Знаю / Повторить» в карточках вопросов — 34px, это меньше пальца */
+.mark-btn {
+  min-height: 44px;
+  padding: 10px 16px;
+}
+
+.chip-btn {
+  min-height: 40px;
+}
+
+/* строки содержания и «назад» — тоже цели для пальца */
+.toc-link,
+.back-link {
+  min-height: 44px;
+}
+
+/* ---------- 3b. Одна кнопка отметки вместо двух ----------
+   readButton() вставлен в разметку раздела ДВАЖДЫ (шапка + подвал): на 10 разделов
+   приходится 20 одинаковых чипов «Отметить изученным». Оставляем один — в шапке справа,
+   как M3 icon button в заголовке карточки. (В задании — убрать дубль в JS.) */
+.section-foot .read-chip {
+  display: none;
+}
+
+.section-head {
+  align-items: center;
+  gap: 12px;
+}
+
+.section-head-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---------- 4. Фокус с клавиатуры (сейчас не видно, где находишься) ---------- */
+a:focus-visible,
+button:focus-visible,
+[tabindex]:focus-visible,
+summary:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+/* ---------- 5. State layer вместо смены фона ---------- */
+.nav-item,
+.bottom-nav-item,
+.btn,
+.chip-btn,
+.task-item,
+.exam-card,
+.mode-card,
+.quiz-option,
+.mark-btn,
+.step-row,
+.tab,
+.toc-link,
+.subject-card-link,
+.pager-link,
+.back-link,
+.copy-btn,
+.search-hit {
+  position: relative;
+  isolation: isolate;
+}
+
+.nav-item::after,
+.bottom-nav-item::after,
+.btn::after,
+.chip-btn::after,
+.task-item::after,
+.exam-card::after,
+.mode-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: transparent;
+  pointer-events: none;
+  z-index: 1;
+  transition: background var(--dur-state) var(--ease-standard);
+}
+
+@media (hover: hover) {
+  .nav-item:hover::after,
+  .bottom-nav-item:hover::after,
+  .btn:hover::after,
+  .chip-btn:hover::after,
+  .task-item:hover::after,
+  .exam-card:hover::after,
+  .mode-card:hover::after {
+    background: var(--layer-hover);
+  }
+}
+
+.nav-item:active::after,
+.bottom-nav-item:active::after,
+.btn:active::after,
+.chip-btn:active::after,
+.task-item:active::after,
+.mode-card:active::after {
+  background: var(--layer-press);
+}
+
+/* ---------- 6. Планшет: NavigationRail вместо «нет навигации вообще» ----------
+   Сейчас на 600–1080 sidebar просто display:none, а нижняя панель растянута на всю ширину.
+   M3 для 600–839 говорит: rail слева, 80px, иконка + подпись. */
+@media (min-width: 600px) and (max-width: 1080px) {
+  .bottom-nav {
+    display: none !important;
+  }
+
+  button.appbar-menu {
+    display: none !important;
+  }
+
+  .sidebar {
+    display: flex;
+    width: 104px;
+    padding: 14px 8px 12px;
+    gap: 10px;
+    align-items: stretch;
+    border-right: 1px solid var(--outline-var);
+    background: var(--surface-container-low);
+  }
+
+  .brand {
+    justify-content: center;
+    padding: 4px 0 10px;
+  }
+
+  .brand-text {
+    display: none;
+  }
+
+  .sidebar .nav {
+    gap: 4px;
+  }
+
+  .sidebar .nav-group {
+    gap: 2px;
+  }
+
+  /* заголовки групп («ПМ.03 · 22 дек») превращаем в тонкие разделители */
+  .sidebar .nav-group-label {
+    height: 1px;
+    min-height: 1px;
+    margin: 8px 6px;
+    padding: 0;
+    overflow: hidden;
+    font-size: 0;
+    background: var(--outline-var);
+    border-radius: 0;
+  }
+
+  .sidebar .nav-item {
+    flex-direction: column;
+    gap: 3px;
+    min-height: 64px;
+    padding: 8px 2px;
+    border-radius: var(--radius-lg);
+    font-size: 10.5px;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  /* подписи в рейле — две строки по 10px, иначе «Открытые вопросы» не влезает */
+  .sidebar .nav-label {
+    white-space: normal;
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    max-width: 100%;
+    flex: none;
+    font-size: 10.5px;
+    line-height: 1.2;
+    letter-spacing: -.1px;
+    text-align: center;
+  }
+
+  .sidebar .nav-count {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    min-width: 0;
+    padding: 1px 5px;
+    font-size: 10px;
+    background: color-mix(in srgb, var(--on-surface) 10%, transparent);
+  }
+
+  .sidebar .nav-item {
+    position: relative;
+  }
+
+  .sidebar .sidebar-foot .btn span {
+    display: none;
+  }
+
+  .sidebar .sidebar-foot {
+    padding: 0;
+  }
+
+  .view {
+    padding: 20px 24px 40px;
+  }
+}
+
+/* ---------- 7. Телефон: меню — из нижнего листа (M3 modal bottom sheet) ----------
+   Диалог уже есть в разметке (dialog.menu-modal), меняем только его поведение и вид. */
+@media (max-width: 700px) {
+  .menu-modal {
+    align-items: flex-end;
+    justify-items: stretch;
+    padding: 0;
+    margin: 0;
+    width: 100vw;
+    max-width: 100vw;
+    inset: auto 0 0 0;
+    border: 0;
+  }
+
+  .menu-modal .menu-card {
+    width: 100%;
+    max-width: 100%;
+    justify-self: stretch;
+    max-height: 86vh;
+    overflow-y: auto;
+    margin: 0;
+    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+    animation: sheet-in var(--dur-expand) var(--ease-decelerate) both;
+  }
+
+  .menu-modal .menu-card::before {
+    content: "";
+    display: block;
+    width: 32px;
+    height: 4px;
+    margin: 8px auto 4px;
+    border-radius: var(--radius-full);
+    background: var(--outline);
+    opacity: .6;
+  }
+
+  /* Шапка телефона по M3: навигация + 1–2 действия.
+     Трёхкнопочный переключатель темы съедал место и заголовок превращался в «Теория · П…».
+     До 600px он уезжает в нижний лист «Меню» (см. JS-сниппет в задании),
+     тема при этом по умолчанию следует системной. */
+  .theme-switch {
+    display: none;
+  }
+
+  .appbar-title {
+    font-size: 16px;
+    letter-spacing: -.2px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .appbar-tools {
+    gap: 4px;
+  }
+
+  .menu-modal .menu-head h2 {
+    font-size: 18px;
+  }
+
+  /* навигация в листе — списком M3: 56px строка, без «карточек» */
+  .menu-modal .nav-item {
+    min-height: 56px;
+    border-radius: var(--radius-md);
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+/* ---------- 8. Главная кнопка = M3 filled button 56px ---------- */
+.btn-hero,
+.cta-primary {
+  min-height: 56px;
+  border-radius: var(--radius-full);
+  box-shadow: var(--elev-2);
+}
+
+.btn-hero:active,
+.cta-primary:active {
+  box-shadow: var(--elev-1);
+}
+
+/* ---------- 8b. FAB и Extended FAB (M3) ----------
+   Нужен один-два на сайт: «Случайное задание» в списке заданий и «Случайный вопрос» в ФОС.
+   Разметку добавить в view-tasks.js / view-fos.js, обработчик — тот же, что у кнопки «Случайный». */
+.fab,
+.extended-fab {
+  position: fixed;
+  right: 16px;
+  bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+  z-index: 45;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  font: inherit;
+  font-weight: 650;
+  box-shadow: var(--elev-3);
+  cursor: pointer;
+  transition: box-shadow var(--dur-state) var(--ease-standard),
+              transform var(--dur-state) var(--ease-emphasized);
+}
+
+.fab {
+  padding: 0;
+  width: 56px;
+  justify-content: center;
+  border-radius: var(--radius-lg);
+}
+
+.fab:active,
+.extended-fab:active {
+  box-shadow: var(--elev-1);
+  transform: scale(.97);
+}
+
+@media (min-width: 1081px) {
+  .fab,
+  .extended-fab {
+    right: 32px;
+    bottom: 32px;
+  }
+}
+
+/* ---------- 9. Движение: 200/300, никаких «залипаний» ---------- */
+.btn,
+.chip-btn,
+.nav-item,
+.bottom-nav-item,
+.task-item,
+.exam-card,
+.mode-card,
+.tab,
+.toc-link {
+  transition-duration: var(--dur-state);
+  transition-timing-function: var(--ease-standard);
+}
+
+/* прогресс-бар — через transform, не через width (без пересчёта вёрстки) */
+.progress-fill,
+.hero-ring,
+.meter-fill {
+  transition: transform var(--dur-expand) var(--ease-emphasized);
+  transform-origin: left center;
+}
+
+/* ---------- 10. Ничего не двигаем, если человек попросил меньше движения ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .menu-modal .menu-card {
+    animation: none;
+  }
+}

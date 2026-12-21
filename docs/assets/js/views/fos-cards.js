@@ -247,6 +247,11 @@
             '</div>' +
             '<h2 class="c-title">' + item.titleHtml + '</h2>' +
           '</div>' +
+          '<div class="c-statement prose">' + (item.statementHtml || '') + '</div>' +
+          '<div class="attempt-card">' +
+            '<p class="attempt-hint">Напиши своё решение. Черновик сохранится в браузере. Потом открой эталон и сравни.</p>' +
+            '<textarea class="answer-input" rows="4" placeholder="Твоё решение…" aria-label="Твоё решение" data-c-draft="' + item.id + '"></textarea>' +
+          '</div>' +
           '<div class="c-actions">' +
             '<button type="button" class="btn btn-outlined btn-sm c-toggle" data-action="c-toggle" aria-expanded="false" aria-controls="c-body-' + item.id + '">' +
               icon('chevronRight', 'chev') + '<span class="c-toggle-label">Показать решение</span>' +
@@ -256,7 +261,7 @@
             '</button>' +
           '</div>' +
           '<div class="c-body" id="c-body-' + item.id + '" hidden>' +
-            '<div class="prose">' + item.bodyHtml + '</div>' +
+            '<div class="prose">' + (item.solutionHtml || item.bodyHtml) + '</div>' +
             ui.noteField('practice:' + item.id) +
           '</div>' +
         '</article>'
@@ -269,7 +274,7 @@
       pageHead(
         'МДК 03.02',
         'Практика',
-        '4 практических задания с разборами. Сначала попробуй выполнить сам, затем открой решение и отметь задание разобранным.'
+        '8 практических заданий с разборами. Сначала попробуй выполнить сам, затем открой решение и отметь задание разобранным.'
       ) +
       '<section class="card progress-strip" aria-label="Прогресс по практике C">' +
         '<div class="progress-strip-copy"><span class="progress-strip-label">Разобрано</span><strong class="progress-strip-value" data-c-summary>' + solvedCount + ' из ' + data.items.length + '</strong></div>' +

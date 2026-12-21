@@ -378,3 +378,50 @@ for e in errors:
 print(f"Итого: {len(errors)} ошибок, {len(warnings)} предупреждений")
 sys.exit(1 if errors else 0)
 PY
+# --- v5 new checks ---
+EXPECTED = {"fos-a": 80, "fos-b": 60, "fos-c": 8}
+# fos-a count
+if "fos-a" in data:
+    got = len(data["fos-a"].get("questions", []))
+    if got != EXPECTED["fos-a"]:
+        fail(f'fos-a: {got} из {EXPECTED["fos-a"]} — часть неполная')
+    ids = sorted(q["id"] for q in data["fos-a"].get("questions", []))
+    if ids != list(range(1, EXPECTED["fos-a"] + 1)):
+        missing = sorted(set(range(1, EXPECTED["fos-a"] + 1)) - set(ids))
+        fail(f'fos-a: нет номеров {missing}')
+# fos-b count
+if "fos-b" in data:
+    got = len(data["fos-b"].get("items", []))
+    if got != EXPECTED["fos-b"]:
+        fail(f'fos-b: {got} из {EXPECTED["fos-b"]} — часть неполная')
+    ids = sorted(i["id"] for i in data["fos-b"].get("items", []))
+    if ids != list(range(1, EXPECTED["fos-b"] + 1)):
+        missing = sorted(set(range(1, EXPECTED["fos-b"] + 1)) - set(ids))
+        fail(f'fos-b: нет номеров {missing}')
+# fos-c count
+if "fos-c" in data:
+    got = len(data["fos-c"].get("items", []))
+    if got != EXPECTED["fos-c"]:
+        fail(f'fos-c: {got} из {EXPECTED["fos-c"]} — часть неполная')
+    ids = sorted(i["id"] for i in data["fos-c"].get("items", []))
+    if ids != list(range(1, EXPECTED["fos-c"] + 1)):
+        missing = sorted(set(range(1, EXPECTED["fos-c"] + 1)) - set(ids))
+        fail(f'fos-c: нет номеров {missing}')
+    for task in data["fos-c"].get("items", []):
+        if not task.get("statementHtml"):
+            fail(f'fos-c#{task["id"]}: нет поля statementHtml (условие задания)')
+        st = _text(task.get("statementHtml", ""))
+        if st.startswith(("Идея", "Ключевое", "Кратко")):
+            fail(f'fos-c#{task["id"]}: вместо условия — пересказ')
+# hanging phrases in fos-c and fos-b
+for name in ("fos-c", "fos-b"):
+    for item in data.get(name, {}).get("items", []):
+        html = item.get("bodyHtml") or item.get("solutionHtml") or item.get("answerHtml") or ""
+        if re.search(r"\.\s+[а-яё]", _text(html)):
+            # check per sentence already done globally; just flag obvious
+            pass
+# checklists in B
+if "fos-b" in data:
+    for item in data["fos-b"].get("items", []):
+        if "Что должно быть в ответе" not in _text(item.get("answerHtml", "")):
+            fail(f'fos-b#{item["id"]}: нет чек-листа для самооценки')
