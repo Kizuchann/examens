@@ -151,7 +151,7 @@
 
     if (isObject(raw.drafts)) {
       Object.keys(raw.drafts).forEach(function (key) {
-        if (!/^(pm03|mdk02):\d+$/.test(key)) return;
+        if (!/^(pm03|mdk02|fos-b|fos-c):\d+$/.test(key)) return;
         var value = raw.drafts[key];
         if (typeof value !== 'string') return;
         value = value.slice(0, 4000);
@@ -264,7 +264,7 @@
   }
 
   function setDraft(key, text) {
-    if (!/^(pm03|mdk02):\d+$/.test(key)) return;
+    if (!/^(pm03|mdk02|fos-b|fos-c):\d+$/.test(key)) return;
     var value = typeof text === 'string' ? text.slice(0, 4000) : '';
     if (value) state.drafts[key] = value;
     else delete state.drafts[key];

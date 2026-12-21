@@ -106,6 +106,18 @@ async def main():
                     problems.append(f"{name} {label}: горизонтальный скролл {m['overflowX']}px")
                 if m["small"] > 0:
                     problems.append(f"{name} {label}: мелких тап-таргетов {m['small']} — {m['smallSample']}")
+                if label == "375x812" and name == "home":
+                    hdr = await page.evaluate("""() => ({
+                      themeBtns: [...document.querySelectorAll('.app-bar .theme-btn')].filter(e => e.getBoundingClientRect().width > 0).length,
+                      appbarFont: document.querySelectorAll('.appbar-font').length,
+                      banners: document.querySelectorAll('.install-banner').length
+                    })""")
+                    if hdr["themeBtns"] < 3:
+                        problems.append(f"header 375: видимых .theme-btn {hdr['themeBtns']} (нужно 3)")
+                    if hdr["appbarFont"] > 0:
+                        problems.append(f"header 375: найден .appbar-font ({hdr['appbarFont']})")
+                    if hdr["banners"] > 1:
+                        problems.append(f"install-banner: {hdr['banners']} плашек (больше одной)")
             if errors:
                 problems.append(f"{label}: ошибки в консоли — {errors[:3]}")
             await ctx.close()

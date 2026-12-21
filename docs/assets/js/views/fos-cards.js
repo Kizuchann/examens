@@ -50,7 +50,7 @@
             '<div class="search-box">' +
               icon('search') +
               '<input type="search" id="b-search" class="search-input" placeholder="Поиск по вопросам и ответам" aria-label="Поиск по вопросам и ответам" autocomplete="off">' +
-              '<button type="button" class="icon-btn search-clear" data-action="b-clear" aria-label="Очистить поиск" hidden>' + icon('close') + '</button>' +
+              '<button type="button" class="icon-btn search-clear" data-action="b-clear" aria-label="Очистить поиск" style="display:none">' + icon('close') + '</button>' +
             '</div>' +
             '<div class="filter-chips" role="group" aria-label="Фильтр по отметкам">' +
               '<button type="button" class="chip-btn" data-action="b-filter" data-filter="all" aria-pressed="true">Все<span class="chip-btn-count" data-b-chip-count="all">' + data.items.length + '</span></button>' +
@@ -63,20 +63,23 @@
         : '<a class="back-link" href="#/fos-b">' + icon('arrowLeft') + '<span>Все вопросы с ответами</span></a>') +
       '<div class="cards-grid" data-b-list>' +
         data.items.map(function (item) {
+          var draftKey = 'fos-b:' + item.id;
+          var draftVal = (store.getState().drafts && store.getState().drafts[draftKey]) || '';
           return (
             '<article class="card b-card" data-card-id="' + item.id + '">' +
               '<div class="b-head">' +
                 '<span class="num-badge">' + item.id + '</span>' +
               '</div>' +
               '<h3 class="b-title">' + item.titleHtml + '</h3>' +
-              '<div class="b-answer" id="b-answer-' + item.id + '" hidden>' +
+              '<div class="b-attempt">' +
+                '<label class="b-answer-label" for="b-draft-' + item.id + '">Твой ответ</label>' +
+                '<textarea id="b-draft-' + item.id + '" class="answer-input" rows="3" placeholder="Напиши свой ответ…" data-b-draft="' + item.id + '">' + esc(draftVal) + '</textarea>' +
+              '</div>' +
+              '<div class="b-answer">' +
+                '<div class="b-answer-label">Эталон</div>' +
                 '<div class="prose prose-compact">' + item.answerHtml + '</div>' +
-                ui.noteField('card:' + item.id) +
               '</div>' +
               '<div class="b-foot">' +
-                '<button type="button" class="btn btn-outlined btn-sm b-toggle" data-action="b-toggle" aria-expanded="false" aria-controls="b-answer-' + item.id + '">' +
-                  icon('chevronRight', 'chev') + '<span class="b-toggle-label">Показать ответ</span>' +
-                '</button>' +
                 '<div class="mark-group" role="group" aria-label="Отметка для вопроса ' + item.id + '">' +
                   '<button type="button" class="mark-btn mark-know" data-action="b-mark" data-mark="know" aria-pressed="false">' + icon('check') + '<span>Знаю</span></button>' +
                   '<button type="button" class="mark-btn mark-review" data-action="b-mark" data-mark="review" aria-pressed="false">' + icon('repeat') + '<span>Повторить</span></button>' +
@@ -86,11 +89,28 @@
           );
         }).join('') +
       '</div>' +
-      '<div data-b-empty hidden>' +
+      '<div data-b-empty style="display:none">' +
         ui.emptyState('Ничего не найдено', 'Подходящих вопросов нет. Измените запрос или сбросьте фильтр.', '<button type="button" class="btn btn-tonal btn-sm" data-action="b-reset">Сбросить фильтр</button>') +
       '</div>';
     root.replaceChildren(page);
     ui.initNotes(page);
+
+    // черновики ответов B
+    page.querySelectorAll('[data-b-draft]').forEach(function (ta) {
+      var id = ta.getAttribute('data-b-draft');
+      var key = 'fos-b:' + id;
+      var saved = store.getState().drafts && store.getState().drafts[key];
+      if (saved && !ta.value) ta.value = saved;
+      var timer = null;
+      var save = function () {
+        store.setDraft(key, ta.value);
+      };
+      ta.addEventListener('input', function () {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(save, 450);
+      });
+      ta.addEventListener('blur', save);
+    });
 
     var listEl = page.querySelector('[data-b-list]');
     var cards = Array.prototype.slice.call(listEl.querySelectorAll('.b-card'));
@@ -144,13 +164,13 @@
       var visible = 0;
       cards.forEach(function (card, index) {
         var show = matches(data.items[index]);
-        card.hidden = !show;
+        card.style.display = show ? '' : 'none';
         if (show) visible += 1;
       });
-      listEl.hidden = visible === 0;
-      emptyEl.hidden = visible !== 0;
+      listEl.style.display = visible === 0 ? 'none' : '';
+      emptyEl.style.display = visible !== 0 ? 'none' : '';
       if (resultEl) resultEl.textContent = 'Показано ' + visible + ' из ' + data.items.length;
-      if (clearButton && searchInput) clearButton.hidden = !searchInput.value;
+      if (clearButton && searchInput) clearButton.style.display = searchInput.value ? '' : 'none';
     }
 
     function syncChips() {
@@ -177,7 +197,7 @@
         var nextExpanded = !expanded;
         button.setAttribute('aria-expanded', nextExpanded ? 'true' : 'false');
         button.classList.toggle('is-open', nextExpanded);
-        body.hidden = !nextExpanded;
+        body.style.display = nextExpanded ? '' : 'none';
         var label = button.querySelector('.b-toggle-label');
         if (label) label.textContent = nextExpanded ? 'Скрыть ответ' : 'Показать ответ';
       } else if (action === 'b-mark') {
@@ -218,7 +238,7 @@
     if (searchInput) {
       searchInput.addEventListener('input', function () {
         bState.query = searchInput.value;
-        if (clearButton) clearButton.hidden = !searchInput.value;
+        if (clearButton) clearButton.style.display = searchInput.value ? '' : 'none';
         applyFilters();
       });
     }
@@ -239,6 +259,8 @@
 
     var cardsHtml = data.items.map(function (item) {
       var solved = state.practice[String(item.id)] === true;
+      var draftKey = 'fos-c:' + item.id;
+      var draftVal = (store.getState().drafts && store.getState().drafts[draftKey]) || '';
       return (
         '<article class="card c-card" data-task-id="' + item.id + '">' +
           '<div class="c-head">' +
@@ -249,20 +271,17 @@
           '</div>' +
           '<div class="c-statement prose">' + (item.statementHtml || '') + '</div>' +
           '<div class="attempt-card">' +
-            '<p class="attempt-hint">Напиши своё решение. Черновик сохранится в браузере. Потом открой эталон и сравни.</p>' +
-            '<textarea class="answer-input" rows="4" placeholder="Твоё решение…" aria-label="Твоё решение" data-c-draft="' + item.id + '"></textarea>' +
+            '<label class="b-answer-label" for="c-draft-' + item.id + '">Твой ответ</label>' +
+            '<textarea id="c-draft-' + item.id + '" class="answer-input" rows="4" placeholder="Твоё решение…" aria-label="Твоё решение" data-c-draft="' + item.id + '">' + esc(draftVal) + '</textarea>' +
+          '</div>' +
+          '<div class="c-body" id="c-body-' + item.id + '">' +
+            '<div class="b-answer-label">Эталон</div>' +
+            '<div class="prose">' + (item.solutionHtml || item.bodyHtml) + '</div>' +
           '</div>' +
           '<div class="c-actions">' +
-            '<button type="button" class="btn btn-outlined btn-sm c-toggle" data-action="c-toggle" aria-expanded="false" aria-controls="c-body-' + item.id + '">' +
-              icon('chevronRight', 'chev') + '<span class="c-toggle-label">Показать решение</span>' +
-            '</button>' +
             '<button type="button" class="btn btn-tonal btn-sm solved-btn' + (solved ? ' is-solved' : '') + '" data-action="c-solved" aria-pressed="' + (solved ? 'true' : 'false') + '">' +
               icon('check') + '<span class="c-solved-label">' + (solved ? 'Разобрано' : 'Отметить разобранным') + '</span>' +
             '</button>' +
-          '</div>' +
-          '<div class="c-body" id="c-body-' + item.id + '" hidden>' +
-            '<div class="prose">' + (item.solutionHtml || item.bodyHtml) + '</div>' +
-            ui.noteField('practice:' + item.id) +
           '</div>' +
         '</article>'
       );
@@ -283,6 +302,17 @@
       '<div class="c-list">' + cardsHtml + '</div>';
     root.replaceChildren(page);
     ui.initNotes(page);
+
+    page.querySelectorAll('[data-c-draft]').forEach(function (ta) {
+      var id = ta.getAttribute('data-c-draft');
+      var key = 'fos-c:' + id;
+      var saved = store.getState().drafts && store.getState().drafts[key];
+      if (saved && !ta.value) ta.value = saved;
+      var timer = null;
+      var save = function () { store.setDraft(key, ta.value); };
+      ta.addEventListener('input', function () { window.clearTimeout(timer); timer = window.setTimeout(save, 450); });
+      ta.addEventListener('blur', save);
+    });
 
     var summaryEl = page.querySelector('[data-c-summary]');
     var barHost = page.querySelector('[data-c-bar]');
@@ -307,7 +337,7 @@
         var nextExpanded = !expanded;
         button.setAttribute('aria-expanded', nextExpanded ? 'true' : 'false');
         button.classList.toggle('is-open', nextExpanded);
-        body.hidden = !nextExpanded;
+        body.style.display = nextExpanded ? '' : 'none';
         var label = button.querySelector('.c-toggle-label');
         if (label) label.textContent = nextExpanded ? 'Скрыть решение' : 'Показать решение';
       } else if (action === 'c-solved') {

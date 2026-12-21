@@ -425,3 +425,46 @@ if "fos-b" in data:
     for item in data["fos-b"].get("items", []):
         if "Что должно быть в ответе" not in _text(item.get("answerHtml", "")):
             fail(f'fos-b#{item["id"]}: нет чек-листа для самооценки')
+
+# --- v6 new checks ---
+# 1. решение не равно разбору
+fos_c = data.get("fos-c")
+if fos_c:
+    for task in fos_c.get("items", []):
+        if task.get("solutionHtml") == task.get("bodyHtml"):
+            fail(f'fos-c#{task["id"]}: решение совпадает с разбором')
+
+# 2. условие просит код — решение обязано содержать код
+CODE_ASK = re.compile(r"напишите|разработайте|создайте|реализуйте", re.I)
+all_tasks = []
+for key in ("pm03", "mdk02"):
+    d = data.get(key)
+    if d:
+        all_tasks.extend(d.get("items", []))
+if fos_c:
+    all_tasks.extend(fos_c.get("items", []))
+for task in all_tasks:
+    stmt = task.get("statementHtml") or task.get("statement", "")
+    sol = task.get("solutionHtml") or ""
+    if CODE_ASK.search(visible_text(stmt)) and "<pre" not in sol:
+        fail(f'{task.get("id")}: в условии «напишите/разработайте», а кода в решении нет')
+
+# 3. запрет исчезнувшей функции
+index_text = (DOCS / "index.html").read_text(encoding="utf-8")
+if "font-scale" in index_text:
+    fail("index.html: вернулся «размер текста» — эту функцию убрали")
+m3_text = (DOCS / "assets" / "css" / "m3.css").read_text(encoding="utf-8")
+if re.search(r"\.theme-switch\s*\{\s*display:\s*none", m3_text):
+    fail("m3.css: переключатель темы снова скрыт на телефоне")
+
+# 4. в части B ответы не скрыты
+fos_cards_text = (DOCS / "assets" / "js" / "views" / "fos-cards.js").read_text(encoding="utf-8")
+if "hidden" in fos_cards_text:
+    fail("fos-cards.js: ответы снова под раскрытием")
+
+# hanging phrases check (fos-c statement must not be dangling)
+if fos_c:
+    for task in fos_c.get("items", []):
+        st = visible_text(task.get("statementHtml", ""))
+        if st and not st.rstrip().endswith((".", "!", "?", ":", ";", ")", "»")):
+            fail(f'fos-c#{task["id"]}: висячая фраза в условии')

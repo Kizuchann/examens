@@ -534,13 +534,6 @@
       } else {
         window.location.hash = '#/search';
       }
-    } else if (action === 'font-scale') {
-      var scales = [1, 1.1, 1.2];
-      var cur = parseFloat(document.documentElement.style.getPropertyValue('--font-scale') || '1') || 1;
-      var next = scales[(scales.indexOf(cur) + 1) % scales.length];
-      if (scales.indexOf(cur) < 0) next = 1.1;
-      document.documentElement.style.setProperty('--font-scale', String(next));
-      try { window.localStorage.setItem('fontScale', String(next)); } catch (e) {}
     }
   });
 
@@ -592,14 +585,26 @@
   }
   window.addEventListener('hashchange', function () { renderRoute(false); });
   maybeShowOnboarding();
+  try { window.localStorage.removeItem('fontScale'); } catch (e) {}
   var deferredInstall = null;
+  function showInstallBanner() {
+    if (window.localStorage.getItem('install-done') === '1') return;
+    var dismissedAt = parseInt(window.localStorage.getItem('install-dismissed-at') || '0', 10) || 0;
+    if (dismissedAt && (Date.now() - dismissedAt) < 7 * 24 * 60 * 60 * 1000) return;
+    if (document.querySelector('.install-banner')) return;
+    var banner = document.createElement('div');
+    banner.className = 'install-banner';
+    banner.innerHTML = '<span>Установить приложение на телефон</span><button type="button" class="btn btn-filled btn-sm" data-action="install-app">Установить</button><button type="button" class="btn btn-text btn-sm" data-action="dismiss-install">Позже</button>';
+    document.body.appendChild(banner);
+  }
   window.addEventListener('beforeinstallprompt', function (event) {
     event.preventDefault();
     deferredInstall = event;
-    var banner = document.createElement('div');
-    banner.className = 'install-banner';
-    banner.innerHTML = '<span>Установить приложение на телефон</span><button type="button" class="btn btn-filled btn-sm" data-action="install-app">Установить</button><button type="button" class="icon-btn" data-action="dismiss-install" aria-label="Закрыть">×</button>';
-    document.body.appendChild(banner);
+    showInstallBanner();
+  });
+  window.addEventListener('appinstalled', function () {
+    try { window.localStorage.setItem('install-done', '1'); } catch (e) {}
+    var b = document.querySelector('.install-banner'); if (b) b.remove();
   });
   document.addEventListener('click', function (event) {
     var el = event.target.closest('[data-action]');
@@ -608,6 +613,7 @@
       deferredInstall.prompt();
       deferredInstall.userChoice.finally(function () { deferredInstall = null; var b = document.querySelector('.install-banner'); if (b) b.remove(); });
     } else if (el.getAttribute('data-action') === 'dismiss-install') {
+      try { window.localStorage.setItem('install-dismissed-at', String(Date.now())); } catch (e) {}
       var b = document.querySelector('.install-banner'); if (b) b.remove();
     }
   });
