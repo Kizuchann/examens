@@ -65,6 +65,21 @@
     return t;
   }
 
+  function examDate(iso) {
+    return formatExamDate(iso);
+  }
+
+  function examDateShort(iso) {
+    var t = String(iso || '').trim();
+    if (!t) return '';
+    var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t);
+    if (m) {
+      var MONTHS_SHORT = ['янв','фев','мар','апр','мая','июн','июл','авг','сен','окт','ноя','дек'];
+      return Number(m[3]) + ' ' + MONTHS_SHORT[Number(m[2]) - 1];
+    }
+    return t;
+  }
+
   function examCountdown(text, year) {
     var target = parseExamDate(text, year);
     if (!target) return null;
@@ -161,7 +176,7 @@
     if (dataPromises[name]) return dataPromises[name];
     dataPromises[name] = new Promise(function (resolve, reject) {
       var script = document.createElement('script');
-      script.src = 'assets/data/' + name + '.js?v=20';
+      script.src = 'assets/data/' + name + '.js?v=22';
       script.async = true;
       script.onload = function () {
         if (getData(name)) {
@@ -309,6 +324,8 @@
     resolveTheme: resolveTheme,
     examCountdown: examCountdown,
     formatExamDate: formatExamDate,
+    examDate: examDate,
+    examDateShort: examDateShort,
     prefersReducedMotion: prefersReducedMotion,
     skeleton: skeleton,
     emptyState: emptyState

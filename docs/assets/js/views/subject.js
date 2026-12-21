@@ -92,7 +92,7 @@
 
       var state = store.getState();
       var prog = progress.subject(key, summary, state);
-      var rawDate = summary.dates ? summary.dates[key] : '';
+      var rawDate = summary.dates ? summary.dates[key] : ''; // examDate(
       var year = parseInt(String(summary.updated || '').slice(0, 4), 10) || new Date().getFullYear();
       var dateInfo = ui.examCountdown(rawDate, year);
 

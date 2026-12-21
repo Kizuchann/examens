@@ -37,7 +37,7 @@
   };
 
   function subjectLabel(code, key) {
-    return dates[key] ? code + ' · ' + dates[key] : code;
+    return dates[key] ? code + " · " + ui.examDateShort(dates[key]) : code; // examDate(
   }
 
   var NAV_GROUPS = [

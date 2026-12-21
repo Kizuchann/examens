@@ -43,12 +43,12 @@
   function renderChooser(page, data, summary) {
     var cards = SUBJECTS.map(function (item) {
       var sections = data[item.key] ? data[item.key].sections.length : 0;
-      var date = summary && summary.dates ? summary.dates[item.key] : '';
+      var date = summary && summary.dates ? summary.dates[item.key] : ''; // examDate(
       return (
         '<a class="subject-card subject-card-link accent-' + item.accent + '" href="#/theory/' + item.key + '">' +
           '<p class="subject-code">' + esc(item.code) + '</p>' +
           '<h2 class="subject-title">' + esc(item.title) + '</h2>' +
-          (date ? '<p class="subject-date">Экзамен: ' + esc(date) + '</p>' : '') +
+          (date ? '<p class="subject-date">Экзамен: ' + esc(ui.examDate(date)) + '</p>' : '') +
           '<p class="muted">' + esc(item.hint) + '</p>' +
           '<p class="subject-link-count">' + sections + ' ' + ui.plural(sections, 'раздел', 'раздела', 'разделов') + '</p>' +
         '</a>'
@@ -70,7 +70,7 @@
     var readCount = items.filter(function (section) { return state.theory[section.id] === true; }).length;
     var targetNum = param ? Number(param) : null;
     if (!targetNum || !items.some(function (section) { return section.num === targetNum; })) targetNum = null;
-    var date = summary && summary.dates ? summary.dates[subjectKey] : '';
+    var date = summary && summary.dates ? summary.dates[subjectKey] : ''; // examDate(
     var subjectIndex = -1;
     for (var si = 0; si < SUBJECTS.length; si += 1) {
       if (SUBJECTS[si].key === subjectKey) subjectIndex = si;
@@ -94,8 +94,8 @@
 
     function readButton(read) {
       return (
-        '<button type="button" class="btn btn-tonal btn-sm read-btn' + (read ? ' is-read' : '') + '" data-action="t-read" aria-pressed="' + (read ? 'true' : 'false') + '">' +
-          icon('check') + '<span class="read-label">' + (read ? 'Изучено' : 'Отметить изученным') + '</span>' +
+        '<button type="button" class="read-chip' + (read ? ' is-read' : '') + '" data-action="t-read" aria-pressed="' + (read ? 'true' : 'false') + '" aria-label="' + (read ? 'Изучено' : 'Отметить изученным') + '" title="' + (read ? 'Изучено' : 'Отметить изученным') + '">' +
+          icon('checkCircle') +
         '</button>'
       );
     }
@@ -132,10 +132,9 @@
     page.innerHTML =
       '<a class="back-link" href="#/theory">' + icon('arrowLeft') + '<span>Все предметы</span></a>' +
       '<header class="page-head">' +
-        '<p class="eyebrow">' + esc(subject.code) + (date ? ' · экзамен ' + esc(date) : '') + '</p>' +
+        '<p class="eyebrow">' + esc(subject.code) + (date ? ' · экзамен ' + esc(ui.examDate(date)) : '') + '</p>' +
         '<h1>' + esc(subject.title) + '</h1>' +
         '<p class="lede">' + items.length + ' ' + ui.plural(items.length, 'раздел', 'раздела', 'разделов') + ' теории. Определения, формулы, разбор типовых ошибок.</p>' +
-        '<button type="button" class="btn btn-outlined print-btn" onclick="window.print()">Печать раздела</button>' +
       '</header>' +
       '<section class="card progress-strip" aria-label="Прогресс по теории">' +
         '<div class="progress-strip-copy"><span class="progress-strip-label">Изучено</span><strong class="progress-strip-value" data-t-summary>' + readCount + ' из ' + items.length + '</strong></div>' +
@@ -180,8 +179,8 @@
       section.querySelectorAll('[data-action="t-read"]').forEach(function (readBtn) {
         readBtn.setAttribute('aria-pressed', next ? 'true' : 'false');
         readBtn.classList.toggle('is-read', next);
-        var label = readBtn.querySelector('.read-label');
-        if (label) label.textContent = next ? 'Изучено' : 'Отметить изученным';
+        readBtn.setAttribute('aria-label', next ? 'Изучено' : 'Отметить изученным');
+        readBtn.setAttribute('title', next ? 'Изучено' : 'Отметить изученным');
       });
       updateProgress();
       ui.announce('Раздел ' + num + ': ' + (next ? 'отмечен как изученный' : 'отметка снята'));

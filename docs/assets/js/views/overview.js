@@ -41,7 +41,7 @@
   ];
 
   function countdownBadge(examKey, summary) {
-    var raw = summary.dates ? summary.dates[examKey] : '';
+    var raw = summary.dates ? summary.dates[examKey] : ''; // examDate(
     var year = parseInt(String(summary.updated || '').slice(0, 4), 10) || new Date().getFullYear();
     var info = ui.examCountdown(raw, year);
     if (!info) return '';

@@ -39,14 +39,11 @@ def load_data(name):
 
 
 def visible_text(html):
-    # убираем <details> целиком и теги
-    s = re.sub(r"<details.*?</details>", " ", html, flags=re.S | re.I)
-    s = re.sub(r"<[^>]+>", " ", s)
+    s = re.sub(r"<[^>]+>", " ", html or "")
     s = re.sub(r"\s+", " ", s)
     return s.strip()
 
 
-# 1. парсинг data-файлов
 names = ["summary", "fos-a", "fos-b", "fos-c", "theory", "pm03", "mdk02"]
 data = {}
 for n in names:
@@ -54,7 +51,7 @@ for n in names:
     if d is not None:
         data[n] = d
 
-# 2. fos-a
+# fos-a
 fos_a = data.get("fos-a")
 if fos_a:
     qs = fos_a.get("questions", [])
@@ -69,25 +66,47 @@ if fos_a:
             fail(f"fos-a #{q['id']}: correctLetter не среди вариантов")
         if not (q.get("explanationHtml") or "").strip():
             fail(f"fos-a #{q['id']}: пустой explanationHtml")
+        html = q.get("explanationHtml", "") or ""
+        if "<details" in html.lower():
+            fail(f"fos-a #{q['id']}: есть <details>")
     if not qs:
         fail("fos-a: нет вопросов")
 
-# 3. theory ids
+# theory
 theory = data.get("theory")
 if theory:
     pat = re.compile(r"^(fos-t([1-7])|pm03-t(10|[1-9])|mdk02-t(1[01]|[1-9]))$")
+    total_visible = 0
     for subj in ("fos", "pm03", "mdk02"):
         for s in theory.get(subj, {}).get("sections", []):
             if not pat.match(s["id"]):
                 fail(f"theory: неверный id {s['id']}")
-            # длина
-            vlen = len(visible_text(s.get("bodyHtml", "")))
-            if vlen > 3200 and s["id"] != "mdk02-t11":
-                fail(f"theory {s['id']}: видимый текст {vlen} > 3200")
-            elif vlen > 2600:
-                warn(f"theory {s['id']}: видимый текст {vlen} > 2600")
+            html = s.get("bodyHtml", "") or ""
+            if "<details" in html.lower():
+                fail(f"theory {s['id']}: есть <details>")
+            vlen = len(visible_text(html))
+            total_visible += vlen
+            if vlen > 2400:
+                fail(f"theory {s['id']}: видимый текст {vlen} > 2400")
+            # lowercase after period
+            # убираем блоки кода перед проверкой регистра
+            prose = re.sub(r"<div class=\"code-block\".*?</pre>\s*</div>", " ", html, flags=re.S | re.I)
+            prose = re.sub(r"<pre[^>]*>.*?</pre>", " ", prose, flags=re.S | re.I)
+            prose = re.sub(r"<code[^>]*>.*?</code>", " ", prose, flags=re.S | re.I)
+            # проверяем по отдельным абзацам/пунктам, чтобы не ловить границы элементов списка
+            chunks = re.findall(r"<(?:p|li)[^>]*>(.*?)</(?:p|li)>", prose, flags=re.S | re.I)
+            bad = False
+            for ch in chunks:
+                t = visible_text(ch)
+                if re.search(r"\.\s+[а-яё]", t):
+                    bad = True
+                    break
+            if bad:
+                fail(f"theory {s['id']}: строчная после точки")
+    if total_visible > 48000:
+        fail(f"theory: суммарный видимый текст {total_visible} > 48000")
 
-# 4. summary counters
+# summary counters
 summary = data.get("summary")
 if summary and theory:
     if summary.get("theory", {}).get("total") != sum(len(theory[k]["sections"]) for k in ("fos", "pm03", "mdk02")):
@@ -110,7 +129,7 @@ if summary:
     if summary.get("fosC", {}).get("total") != len(data.get("fos-c", {}).get("items", [])):
         fail("summary: fosC.total не совпадает")
 
-# 5. forbidden strings in docs/
+# forbidden strings in docs/
 forbidden = [
     "org.testcontainers:wiremock",
     "wiremock/wiremock:2.",
@@ -122,6 +141,7 @@ forbidden = [
     "Что важно объяснить",
     "Коротко и по делу",
     "В учебном примере",
+    "Печать раздела",
 ]
 for path in DOCS.rglob("*"):
     if not path.is_file():
@@ -133,35 +153,94 @@ for path in DOCS.rglob("*"):
     except Exception:
         continue
     for s in forbidden:
-        # openjdk exception: allowed if line contains снят/404
-        for line in text.splitlines():
-            if s in line:
-                if s == "openjdk:17-jdk-slim":
-                    if "снят" in line or "404" in line:
-                        continue
-                    fail(f"{path.relative_to(ROOT)}: запрещённая строка '{s}'")
-                else:
-                    fail(f"{path.relative_to(ROOT)}: запрещённая строка '{s}'")
-                    break
+        if s in text:
+            fail(f"{path.relative_to(ROOT)}: запрещённая строка '{s}'")
 
-# branch.release.push check
+# @media print in app.css
+appcss = DOCS / "assets" / "css" / "app.css"
+if appcss.exists():
+    t = appcss.read_text(encoding="utf-8")
+    if "@media print" in t:
+        fail("app.css: есть @media print")
+
+# branch.release.push
 for path in DOCS.rglob("*"):
     if path.is_file() and path.suffix in (".js", ".html", ".md"):
         t = path.read_text(encoding="utf-8", errors="ignore")
         if "branch.release.push" in t:
             fail(f"{path.relative_to(ROOT)}: branch.release.push")
 
-# 6. token overlap theory <-> fos-b (warning)
+# ISO dates in render code: only inside examDate(
+for path in (DOCS / "assets" / "js").rglob("*.js"):
+    t = path.read_text(encoding="utf-8", errors="ignore")
+    for m in re.finditer(r"dates\[[^\]]*\]", t):
+        line_start = t.rfind(chr(10), 0, m.start()) + 1
+        line = t[line_start:t.find(chr(10), m.start())]
+        if ("examDate(" not in line) and ("examDateShort(" not in line):
+            fail(f"{path.relative_to(ROOT)}: ISO-дата вне examDate(): {m.group(0)}")
+
+# ASCII schemas in <pre>
+for n in ("pm03", "mdk02"):
+    for it in data.get(n, {}).get("items", []):
+        html = it.get("solutionHtml", "") or ""
+        for m in re.finditer(r"<pre[^>]*>.*?</pre>", html, re.S | re.I):
+            block = m.group(0)
+            if "-->" in block or "<----" in block:
+                fail(f"{n} #{it.get('id')}: ASCII-схема в <pre>")
+            if re.search(r"\|\s*$", block, re.M):
+                fail(f"{n} #{it.get('id')}: ASCII-схема (|) в <pre>")
+
+# duplicate paragraphs in one answer (>80 chars repeated)
+for n in ("pm03", "mdk02"):
+    for it in data.get(n, {}).get("items", []):
+        html = it.get("solutionHtml", "") or ""
+        text = visible_text(html)
+        sents = [x.strip() for x in re.split(r"(?<=[.!?])\s+", text) if len(x.strip()) > 80]
+        seen = set()
+        for s in sents:
+            if s in seen:
+                fail(f"{n} #{it.get('id')}: повтор предложения >80 знаков")
+            seen.add(s)
+
+# structural answer: min 3 li/p starting with digit/verb + 'Частая ошибка'
+for n in ("pm03", "mdk02"):
+    for it in data.get(n, {}).get("items", []):
+        html = it.get("solutionHtml", "") or ""
+        lis = re.findall(r"<li[^>]*>(.*?)</li>", html, re.S | re.I)
+        ps = re.findall(r"<p[^>]*>(.*?)</p>", html, re.S | re.I)
+        structured = 0
+        for chunk in lis + ps:
+            t = re.sub(r"<[^>]+>", "", chunk).strip()
+            if re.match(r"^\d+\.", t) or re.match(r"^[А-ЯA-Z]", t):
+                structured += 1
+        if structured < 3:
+            fail(f"{n} #{it.get('id')}: меньше 3 структурных пунктов ({structured})")
+        if "Частая ошибка" not in html:
+            fail(f"{n} #{it.get('id')}: нет 'Частая ошибка'")
+        # lowercase after period (prose only)
+        prose = re.sub(r"<pre[^>]*>.*?</pre>", " ", html, flags=re.S | re.I)
+        prose = re.sub(r"<div class=\"code-block\".*?</pre>\s*</div>", " ", prose, flags=re.S | re.I)
+        prose = re.sub(r"<pre[^>]*>.*?</pre>", " ", prose, flags=re.S | re.I)
+        prose = re.sub(r"<code[^>]*>.*?</code>", " ", prose, flags=re.S | re.I)
+        chunks = re.findall(r"<(?:p|li)[^>]*>(.*?)</(?:p|li)>", prose, flags=re.S | re.I)
+        bad = False
+        for ch in chunks:
+            t = visible_text(ch)
+            if re.search(r"\.\s+[а-яё]", t):
+                bad = True
+                break
+        if bad:
+            fail(f"{n} #{it.get('id')}: строчная после точки")
+
+# token overlap theory <-> fos-b (warning)
 def tokens(s):
     return set(re.findall(r"[а-яёa-z0-9]{4,}", (s or "").lower()))
 if theory and data.get("fos-b"):
-    # map theory section id -> text
     theory_texts = {}
     for subj in ("fos", "pm03", "mdk02"):
         for sec in theory.get(subj, {}).get("sections", []):
             theory_texts[sec["id"]] = visible_text(sec.get("bodyHtml", ""))
     fosb = data["fos-b"].get("items", [])
-    # group fos-b by id; map to fos-t*? We'll just compute max overlap per fos-b item vs any theory section
     for item in fosb:
         bt = tokens(item.get("answerHtml", "") + " " + item.get("title", ""))
         for sid, tt in theory_texts.items():
@@ -173,14 +252,14 @@ if theory and data.get("fos-b"):
             if union and inter / union > 0.45:
                 warn(f"пересечение токенов {sid} ↔ fos-b #{item['id']}: {inter/union:.0%}")
 
-# 7. hrefs
+# hrefs
 routes = {"overview", "theory", "fos-a", "fos-b", "fos-c", "pm03", "mdk02", "about", "search"}
 def valid_href(h):
     h = h.lstrip("#").lstrip("/")
     if not h:
         return True
     seg = h.split("/")[0]
-    if seg not in routes and seg not in ("theory",):
+    if seg not in routes:
         return False
     if h.startswith("theory/"):
         subj = h.split("/")[1] if len(h.split("/")) > 1 else ""
@@ -196,7 +275,7 @@ for h in set(re.findall(r'href="(#/[^"]+)"', all_content)):
     if not valid_href(h):
         fail(f"битая ссылка {h}")
 
-# 8. duplicate titles and empty options
+# duplicate titles and empty options
 seen_titles = {}
 for n in ("pm03", "mdk02"):
     for it in data.get(n, {}).get("items", []):
@@ -210,7 +289,6 @@ for t, locs in seen_titles.items():
     if len(locs) > 1:
         warn(f"дубль заголовка: {t} {locs}")
 
-# fos-a empty options
 if fos_a:
     for q in fos_a.get("questions", []):
         if not q.get("options"):
@@ -223,3 +301,4 @@ for e in errors:
     print("ERROR:", e)
 print(f"Итого: {len(errors)} ошибок, {len(warnings)} предупреждений")
 sys.exit(1 if errors else 0)
+PY

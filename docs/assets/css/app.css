@@ -2681,6 +2681,29 @@ body[data-nav-dir='prev'] .page {
   font-size: 19px;
 }
 
+.read-chip {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  border: 1px solid var(--outline-var);
+  background: var(--surface);
+  color: var(--on-surface-variant);
+  cursor: pointer;
+  transition: background .2s var(--ease), color .2s var(--ease), transform .2s var(--ease);
+}
+.read-chip .icon { width: 22px; height: 22px; }
+.read-chip.is-read {
+  background: var(--success-container);
+  color: var(--on-success-container);
+  border-color: transparent;
+}
+.read-chip:hover { background: var(--surface-container-high); }
+.read-chip:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
 /* ---------- Общий поиск ---------- */
 
 .search-box-lg {
@@ -3727,9 +3750,14 @@ summary {
     max-width: calc(100vw - 24px);
     padding: 6px 8px;
     border-radius: 28px;
-    background: color-mix(in srgb, var(--surface) 82%, transparent);
+    background: var(--surface-container-high);
+    border-top: 1px solid var(--outline-variant);
     -webkit-backdrop-filter: blur(22px) saturate(1.7);
     backdrop-filter: blur(22px) saturate(1.7);
+    @supports (backdrop-filter: blur(1px)) {
+      background: color-mix(in srgb, var(--surface) 82%, transparent);
+      border: 1px solid color-mix(in srgb, var(--outline-var) 60%, transparent);
+    }
     border: 1px solid color-mix(in srgb, var(--outline-var) 60%, transparent);
     box-shadow: var(--shadow-2);
     transform: translateX(-50%);
@@ -3819,6 +3847,9 @@ summary {
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+    min-width: 0;
+    font-size: 11px;
+    letter-spacing: .2px;
     font-weight: 550;
     transition: color .2s var(--ease);
   }
@@ -4100,14 +4131,3 @@ summary {
   }
 }
 
-/* Печать */
-@media print {
-  .sidebar, .app-bar, .bottom-nav, .toc, .appbar-menu, .appbar-search, .theme-switch,
-  .copy-btn, .icon-btn, button, .modal, .toasts { display: none !important; }
-  .app-shell, .app-main { display: block !important; }
-  .page, .view { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
-  body { font-size: 11pt; background: #fff !important; color: #000 !important; }
-  .card, .theory-section { break-inside: avoid; }
-  a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.85em; }
-  .code-block { break-inside: avoid; }
-}
