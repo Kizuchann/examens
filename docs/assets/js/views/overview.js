@@ -160,8 +160,22 @@
           '</section>'
         : '';
 
+      var onboarded = false;
+      try { onboarded = window.localStorage.getItem('onboarded') === '1'; } catch (e) {}
+      var onboarding = '';
+      if (!onboarded) {
+        onboarding = '<section class="card onboarding-card" aria-labelledby="onb-title">' +
+          '<h2 id="onb-title">Как пользоваться сайтом</h2>' +
+          '<ol class="guide-steps">' +
+            '<li><strong>Учите по билетам</strong> — теория привязана к номерам заданий экзамена.</li>' +
+            '<li><strong>Проверяйте себя тестом</strong> — 21 вопрос с пояснениями.</li>' +
+            '<li><strong>Повторяйте ошибки</strong> — раздел «Повторить в первую очередь».</li>' +
+          '</ol>' +
+          '<button type="button" class="btn btn-filled" data-action="onboard-done">Понятно, начать</button>' +
+        '</section>';
+      }
       root.innerHTML =
-        '<div class="page overview-page">' +
+        '<div class="page overview-page">' + onboarding +
           '<header class="hero">' +
             '<div class="hero-copy">' +
               '<p class="eyebrow">09.02.07 · 22–26 декабря</p>' +
@@ -179,7 +193,7 @@
               ui.ring(overall, 'Общий прогресс: ' + Math.round(overall) + '%') +
               '<div class="hero-progress-copy">' +
                 '<p class="hero-progress-title">Общий прогресс</p>' +
-                '<p class="hero-progress-count"><strong>' + totals.done + '</strong> из ' + totals.total + '</p>' +
+                '<p class="hero-progress-count"><strong>' + totals.done + '</strong> из ' + totals.total + (totals.done === 0 ? ' — начни с 5 разделов, этого хватит на первый билет' : '') + '</p>' +
                 '<p class="hero-progress-note">Верные ответы теста, задания, карточки «Знаю» и изученная теория.</p>' +
               '</div>' +
             '</div>' +
@@ -210,4 +224,5 @@
         '</div>';
     }
   };
+
 })();

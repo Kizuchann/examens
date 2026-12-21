@@ -520,6 +520,11 @@
       renderRoute(false);
     } else if (action === 'copy-code') {
       copyCode(actionEl);
+    } else if (action === 'onboard-done') {
+      try { window.localStorage.setItem('onboarded', '1'); } catch (e) {}
+      var btn = actionEl;
+      var section = btn && btn.closest ? btn.closest('.onboarding-card') : null;
+      if (section) section.remove();
     } else if (action === 'open-search') {
       if (window.location.hash === '#/search') {
         var searchInput = document.getElementById('site-search');
@@ -527,6 +532,13 @@
       } else {
         window.location.hash = '#/search';
       }
+    } else if (action === 'font-scale') {
+      var scales = [1, 1.1, 1.2];
+      var cur = parseFloat(document.documentElement.style.getPropertyValue('--font-scale') || '1') || 1;
+      var next = scales[(scales.indexOf(cur) + 1) % scales.length];
+      if (scales.indexOf(cur) < 0) next = 1.1;
+      document.documentElement.style.setProperty('--font-scale', String(next));
+      try { window.localStorage.setItem('fontScale', String(next)); } catch (e) {}
     }
   });
 
@@ -569,9 +581,27 @@
     else if (darkQuery.addListener) darkQuery.addListener(onSystemThemeChange);
   }
 
-  window.addEventListener('hashchange', function () {
-    renderRoute(false);
+  window.addEventListener('hashchange', function () { renderRoute(false); });
+  var deferredInstall = null;
+  window.addEventListener('beforeinstallprompt', function (event) {
+    event.preventDefault();
+    deferredInstall = event;
+    var banner = document.createElement('div');
+    banner.className = 'install-banner';
+    banner.innerHTML = '<span>Установить приложение на телефон</span><button type="button" class="btn btn-filled btn-sm" data-action="install-app">Установить</button><button type="button" class="icon-btn" data-action="dismiss-install" aria-label="Закрыть">×</button>';
+    document.body.appendChild(banner);
   });
+  document.addEventListener('click', function (event) {
+    var el = event.target.closest('[data-action]');
+    if (!el) return;
+    if (el.getAttribute('data-action') === 'install-app' && deferredInstall) {
+      deferredInstall.prompt();
+      deferredInstall.userChoice.finally(function () { deferredInstall = null; var b = document.querySelector('.install-banner'); if (b) b.remove(); });
+    } else if (el.getAttribute('data-action') === 'dismiss-install') {
+      var b = document.querySelector('.install-banner'); if (b) b.remove();
+    }
+  });
+
 
   function init() {
     var sidebarNav = document.getElementById('sidebar-nav');

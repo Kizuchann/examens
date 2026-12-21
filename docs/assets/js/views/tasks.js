@@ -164,6 +164,7 @@
             '<button type="button" class="btn btn-tonal done-btn' + (done ? ' is-done' : '') + '" data-action="task-done" aria-pressed="' + (done ? 'true' : 'false') + '">' +
               icon('check') + '<span class="done-label">' + (done ? 'Разобрано' : 'Отметить разобранным') + '</span>' +
             '</button>' +
+            '<button type="button" class="btn btn-outlined btn-sm" data-action="task-share" aria-label="Скопировать ссылку">' + icon('external') + '<span>Поделиться</span></button>' +
           '</div>' +
         '</header>' +
         '<section class="card task-section" aria-labelledby="task-statement-title">' +
@@ -219,6 +220,18 @@
         });
         ui.announce('Задание ' + item.id + ': ' + (nextState ? 'отмечено как разобранное' : 'отметка снята'));
       });
+
+      var shareBtn = page.querySelector('[data-action="task-share"]');
+      if (shareBtn) {
+        shareBtn.addEventListener('click', function () {
+          var url = window.location.href;
+          if (navigator.share) {
+            navigator.share({ title: item.titleHtml || ('Задание ' + item.id), url: url }).catch(function () {});
+          } else if (navigator.clipboard) {
+            navigator.clipboard.writeText(url).then(function () { ui.toast('Ссылка скопирована'); });
+          }
+        });
+      }
 
       var answerInput = page.querySelector('#task-answer');
       var draftStatus = page.querySelector('[data-draft-status]');
